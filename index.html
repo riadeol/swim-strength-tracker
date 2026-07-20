@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07182d" />
+  <title>Swim & Strength Tracker</title>
+  <style>
+    :root{
+      --bg:#061321;
+      --panel:#0b2036;
+      --panel-2:#102a46;
+      --border:#24415f;
+      --text:#eef6ff;
+      --muted:#9fb4c9;
+      --accent:#35a7ff;
+      --accent-2:#56d4ff;
+      --success:#43d19e;
+      --warning:#ffcc66;
+      --danger:#ff7a88;
+      --shadow:0 14px 30px rgba(0,0,0,.25);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,Helvetica,sans-serif;
+      background:linear-gradient(180deg,#04101d,#07182d 30%,#081a2e);
+      color:var(--text);
+      min-height:100vh;
+    }
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:1100px;margin:auto;padding:16px 16px 90px}
+    .topbar{
+      display:flex;justify-content:space-between;gap:16px;align-items:center;
+      padding:18px;border:1px solid var(--border);border-radius:22px;
+      background:rgba(11,32,54,.92);box-shadow:var(--shadow);position:sticky;top:10px;z-index:20;
+      backdrop-filter:blur(10px);
+    }
+    h1,h2,h3,p{margin-top:0}
+    h1{font-size:1.35rem;margin-bottom:4px}
+    .subtitle{color:var(--muted);font-size:.92rem}
+    .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);
+      border-radius:999px;padding:7px 10px;background:var(--panel-2);color:var(--muted);font-size:.85rem}
+    .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+    .tab{
+      border:1px solid var(--border);background:var(--panel);color:var(--muted);
+      padding:12px;border-radius:14px;font-weight:700
+    }
+    .tab.active{background:var(--accent);color:#00182d;border-color:transparent}
+    .panel{display:none}
+    .panel.active{display:block}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+    .card{
+      background:linear-gradient(180deg,var(--panel),#0a1c30);
+      border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow)
+    }
+    .stat-value{font-size:1.8rem;font-weight:800;margin:4px 0}
+    .muted{color:var(--muted)}
+    .section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 10px}
+    .calendar-head,.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .calendar-head div{text-align:center;color:var(--muted);font-size:.8rem;padding:6px}
+    .day{
+      min-height:104px;border:1px solid var(--border);background:var(--panel);
+      border-radius:14px;padding:10px;text-align:left;color:var(--text)
+    }
+    .day:hover{border-color:var(--accent)}
+    .day .num{font-weight:800;font-size:1.05rem}
+    .day .workout{font-size:.78rem;color:var(--muted);margin-top:7px;line-height:1.25}
+    .day.complete{outline:2px solid var(--success)}
+    .day.holiday{background:#17243a}
+    .day.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(53,167,255,.25)}
+    .session-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    .exercise{
+      border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:10px;background:var(--panel-2)
+    }
+    .exercise-row{display:flex;gap:10px;align-items:flex-start}
+    .exercise input{margin-top:4px;width:20px;height:20px}
+    details{margin-top:10px}
+    summary{color:var(--accent-2);font-weight:700}
+    .progress-track{height:12px;background:#17314d;border-radius:999px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--success));width:0}
+    .primary,.secondary,.danger{
+      border:0;border-radius:12px;padding:11px 14px;font-weight:800
+    }
+    .primary{background:var(--accent);color:#00182d}
+    .secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--border)}
+    .danger{background:var(--danger);color:#2b0007}
+    .primary:disabled{opacity:.35;cursor:not-allowed}
+    .goal-grid,.record-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .goal{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2)}
+    .goal input{width:20px;height:20px;margin-top:2px}
+    label{display:block;font-weight:700;margin-bottom:6px}
+    input[type="text"],input[type="number"],select{
+      width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--border);
+      background:#07182d;color:var(--text)
+    }
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left}
+    th{color:var(--muted);font-size:.85rem}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#16324e;color:var(--accent-2);font-size:.78rem}
+    .callout{border-left:4px solid var(--accent);padding:12px 14px;background:#0b2742;border-radius:12px}
+    .month-nav{display:flex;gap:8px;align-items:center}
+    @media(max-width:800px){
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .session-grid,.goal-grid,.record-grid{grid-template-columns:1fr}
+      .day{min-height:88px;padding:8px}
+      .day .workout{font-size:.7rem}
+    }
+    @media(max-width:560px){
+      .app{padding:10px 10px 85px}
+      .topbar{align-items:flex-start}
+      .pill{display:none}
+      .tabs{position:fixed;left:0;right:0;bottom:0;background:#061321;padding:10px;z-index:30;margin:0;border-top:1px solid var(--border)}
+      .tab{font-size:.78rem;padding:10px 6px}
+      .calendar-head,.calendar-grid{gap:4px}
+      .day{min-height:72px;border-radius:10px}
+      .day .workout{display:none}
+      .form-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1>Swim & Strength Tracker</h1>
+      <div class="subtitle">20 July to 31 August 2026</div>
+    </div>
+    <div class="pill">Saved automatically on this device</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-panel="calendarPanel">Calendar</button>
+    <button class="tab" data-panel="sessionPanel">Session</button>
+    <button class="tab" data-panel="progressPanel">Progress</button>
+    <button class="tab" data-panel="goalsPanel">Goals</button>
+  </nav>
+
+  <section class="stats">
+    <div class="card"><div class="muted">Sessions done</div><div id="sessionsDone" class="stat-value">0</div></div>
+    <div class="card"><div class="muted">Exercises ticked</div><div id="exercisesDone" class="stat-value">0</div></div>
+    <div class="card"><div class="muted">Current session</div><div id="sessionPercent" class="stat-value">0%</div></div>
+    <div class="card"><div class="muted">Programme days</div><div class="stat-value">43</div></div>
+  </section>
+
+  <section id="calendarPanel" class="panel active">
+    <div class="callout"><strong>Holiday:</strong> 27–30 July are recovery days. You do not need to catch up afterwards.</div>
+    <div class="section-title">
+      <h2 id="monthTitle">July 2026</h2>
+      <div class="month-nav">
+        <button id="prevMonth" class="secondary">Previous</button>
+        <button id="nextMonth" class="secondary">Next</button>
+      </div>
+    </div>
+    <div class="calendar-head">
+      <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+    </div>
+    <div id="calendarGrid" class="calendar-grid"></div>
+  </section>
+
+  <section id="sessionPanel" class="panel">
+    <div class="session-grid">
+      <div class="card">
+        <div id="sessionDate" class="muted"></div>
+        <h2 id="sessionTitle"></h2>
+        <p id="sessionPurpose" class="muted"></p>
+        <p><span id="sessionDuration" class="badge"></span> <span id="sessionDifficulty" class="badge"></span></p>
+        <div class="progress-track"><div id="sessionBar" class="progress-fill"></div></div>
+        <div id="exerciseList"></div>
+        <button id="completeSessionBtn" class="primary" disabled style="margin-top:14px;width:100%">Complete session</button>
+      </div>
+      <div class="card">
+        <h3>Today's focus</h3>
+        <p id="sessionTip" class="muted"></p>
+        <h3>Safety</h3>
+        <p class="muted">Stop if you feel sharp pain, dizziness, or unusual shortness of breath. Good technique matters more than forcing extra repetitions.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="progressPanel" class="panel">
+    <div class="record-grid">
+      <div class="card">
+        <h2>Record a new result</h2>
+        <div class="form-grid">
+          <div>
+            <label for="recordType">Test</label>
+            <select id="recordType">
+              <option value="50free">50 m freestyle</option>
+              <option value="100free">100 m freestyle</option>
+              <option value="200free">200 m freestyle</option>
+              <option value="50back">50 m backstroke</option>
+              <option value="100im">100 m IM</option>
+              <option value="200im">200 m IM</option>
+              <option value="50breast">50 m breaststroke</option>
+              <option value="200breast">200 m breaststroke</option>
+              <option value="pushups">Full-depth push-ups</option>
+              <option value="deadhang">Dead hang</option>
+              <option value="pullups">Pull-ups</option>
+              <option value="dips">Dips</option>
+              <option value="plank">Maximum plank</option>
+            </select>
+          </div>
+          <div>
+            <label for="recordValue">Result</label>
+            <input id="recordValue" type="text" placeholder="Example: 38.90 or 12 reps">
+          </div>
+        </div>
+        <button id="saveRecordBtn" class="primary" style="margin-top:12px">Save result</button>
+        <p id="recordMessage" class="muted" style="margin-top:10px"></p>
+      </div>
+
+      <div class="card">
+        <h2>Current bests</h2>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Test</th><th>Start</th><th>Latest</th></tr></thead>
+            <tbody id="recordsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="goalsPanel" class="panel">
+    <div class="card">
+      <h2>Swimming goals</h2>
+      <div class="goal-grid">
+        <label class="goal"><input type="checkbox" data-goal="g1"><span><strong>50 m freestyle under 38.50</strong><br><span class="muted">Start: 39.24</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g2"><span><strong>100 m freestyle under 1:34</strong><br><span class="muted">Start: 1:37</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g3"><span><strong>200 m freestyle under 3:22</strong><br><span class="muted">Start: 3:29</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g4"><span><strong>Maintain better freestyle speed</strong><br><span class="muted">Focus on breathing, catch and pacing</span></span></label>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Strength goals</h2>
+      <div class="goal-grid">
+        <label class="goal"><input type="checkbox" data-goal="g5"><span><strong>10 clean full-depth push-ups</strong><br><span class="muted">Start: about 8 shallow</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g6"><span><strong>30-second dead hang</strong><br><span class="muted">Start: about 15 seconds</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g7"><span><strong>First controlled pull-up</strong><br><span class="muted">Start: 0</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g8"><span><strong>15 controlled dips</strong><br><span class="muted">Start: 8+</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g9"><span><strong>1:30 plank feels comfortable</strong><br><span class="muted">Daily hold: 1:20, maximum: 3:40</span></span></label>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Baseline swim times</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <tbody>
+            <tr><td>50 m freestyle</td><td>39.24</td></tr>
+            <tr><td>100 m freestyle</td><td>1:37</td></tr>
+            <tr><td>200 m freestyle</td><td>3:29</td></tr>
+            <tr><td>50 m backstroke</td><td>44.66</td></tr>
+            <tr><td>100 m IM</td><td>1:35</td></tr>
+            <tr><td>200 m IM</td><td>3:27</td></tr>
+            <tr><td>50 m breaststroke</td><td>45.36</td></tr>
+            <tr><td>200 m breaststroke</td><td>3:48.59</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STORAGE_KEY = "swimStrengthTrackerV2";
+const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+const state = {
+  selectedDate: saved.selectedDate || "2026-07-20",
+  checks: saved.checks || {},
+  completed: saved.completed || {},
+  goals: saved.goals || {},
+  records: saved.records || {},
+  month: saved.month ?? 6
+};
+
+const workouts = {
+  pull: {
+    title:"Pull-buoy technique swim",
+    purpose:"Improve your catch, body position and upper-body pulling strength.",
+    duration:"45–55 min",
+    difficulty:"Moderate",
+    tip:"Keep the head still, exhale underwater and focus on a strong early catch.",
+    exercises:[
+      ["Easy warm-up","200 m relaxed freestyle","Pool and goggles","Swim smoothly with a long body line.","100 m easy","Stop if shoulder pain appears."],
+      ["Pull-buoy freestyle","6 × 50 m, 20 sec rest","Pull buoy","Keep the legs quiet and pull with high elbows.","4 × 50 m","Do not force the shoulder."],
+      ["Single-arm drill","4 × 25 m each arm","Pool","Rotate from the hips and complete each stroke.","Use fins or shorten the distance","Keep the neck relaxed."],
+      ["Steady freestyle","4 × 100 m controlled","Pool","Hold your stroke length when tired.","4 × 75 m","Do not sprint the first repeat."]
+    ]
+  },
+  upper: {
+    title:"Upper-body strength",
+    purpose:"Build pushing and pulling strength for faster freestyle.",
+    duration:"35–45 min",
+    difficulty:"Moderate",
+    tip:"Use full range and controlled movement. Quality beats speed.",
+    exercises:[
+      ["Full-depth push-ups","3 sets of 4–6","Floor or bench","Keep your body straight and lower your chest close to the floor.","Incline push-ups","Stop before the reps become shallow."],
+      ["Dead hangs","3 × 10–15 sec","Pull-up bar","Hang with lightly active shoulders.","Keep feet supported","Do not swing."],
+      ["Scapular pull-ups","3 × 5","Pull-up bar","Keep arms straight and pull shoulder blades down.","Use a band","Use a small controlled range."],
+      ["Assisted pull-ups","3 × 4–6","Band or assisted machine","Pull chest toward the bar without kicking.","Use more assistance","Do not jerk."],
+      ["Dips","3 × 5–8","Parallel bars or bench","Lower only as far as your shoulders feel comfortable.","Bench dips","Do not drop too deep."]
+    ]
+  },
+  speed: {
+    title:"Speed swim",
+    purpose:"Increase freestyle speed without losing technique.",
+    duration:"40–50 min",
+    difficulty:"Hard",
+    tip:"Fast swimming should still look controlled. Take more rest if your technique collapses.",
+    exercises:[
+      ["Warm-up","300 m easy mixed swim","Pool","Gradually raise your effort.","200 m","Stay relaxed."],
+      ["25 m sprints","8 × 25 m fast, 30 sec rest","Pool","Push off strongly and keep a quick catch.","6 reps","Only sprint with good form."],
+      ["50 m pace work","6 × 50 m strong, 45 sec rest","Pool","Keep the first and second half even.","4 reps","Take extra rest if needed."],
+      ["Cool-down","200 m easy","Pool","Slow the stroke and relax.","100 m","Finish loose."]
+    ]
+  },
+  core: {
+    title:"Core stability",
+    purpose:"Improve body position and reduce drag.",
+    duration:"25–35 min",
+    difficulty:"Moderate",
+    tip:"A stable body line matters more than holding one maximum plank every day.",
+    exercises:[
+      ["Front plank","1 × 1:20","Mat","Keep ribs tucked and body straight.","45–60 sec","Do not max out daily."],
+      ["Side plank","3 × 25 sec each side","Mat","Stack shoulders and hips.","Bottom knee down","Stop if the shoulder hurts."],
+      ["Dead bugs","3 × 8 each side","Mat","Keep your lower back gently pressed down.","Move legs only","Stay slow."],
+      ["Hollow hold","4 × 15–20 sec","Mat","Keep lower back touching the floor.","Bend knees","Stop if lower back lifts."]
+    ]
+  },
+  endurance: {
+    title:"Endurance swim",
+    purpose:"Hold efficient freestyle over longer distances.",
+    duration:"50–65 min",
+    difficulty:"Moderate",
+    tip:"Start controlled, stay steady, then finish stronger.",
+    exercises:[
+      ["Warm-up","300 m easy freestyle and backstroke","Pool","Relax shoulders and breathing.","200 m","Keep it easy."],
+      ["Main set","3 × 300 m freestyle, 45 sec rest","Pool","First 100 controlled, middle steady, last stronger.","3 × 200 m","Do not sprint early."],
+      ["Technique finish","4 × 50 m smooth freestyle","Pool","Focus on long strokes and a quiet head.","2 × 50 m","Finish with good form."]
+    ]
+  },
+  recovery: {
+    title:"Recovery day",
+    purpose:"Recover while staying gently active.",
+    duration:"15–30 min",
+    difficulty:"Easy",
+    tip:"Recovery should make you feel better, not more tired.",
+    exercises:[
+      ["Easy movement","Walk, stretch or swim gently","Optional","Keep effort conversational.","Complete rest","No hard work needed."],
+      ["Shoulder mobility","5–8 minutes","Optional band","Use slow arm circles and gentle movements.","Unweighted circles","Never force pain."]
+    ]
+  },
+  holiday: {
+    title:"Holiday recovery",
+    purpose:"Enjoy your holiday without needing to catch up.",
+    duration:"Optional",
+    difficulty:"Easy",
+    tip:"An easy swim, walk or complete rest is all fine.",
+    exercises:[
+      ["Optional activity","Easy swim, walk or rest","None","Choose something light and enjoyable.","Rest completely","No hard training needed."]
+    ]
+  }
+};
+
+const rotation = ["pull","upper","speed","core","endurance","upper","recovery"];
+const startDate = new Date("2026-07-20T12:00:00");
+const endDate = new Date("2026-08-31T12:00:00");
+const holidays = new Set(["2026-07-27","2026-07-28","2026-07-29","2026-07-30"]);
+
+const baseline = {
+  "50free":["50 m freestyle","39.24"],
+  "100free":["100 m freestyle","1:37"],
+  "200free":["200 m freestyle","3:29"],
+  "50back":["50 m backstroke","44.66"],
+  "100im":["100 m IM","1:35"],
+  "200im":["200 m IM","3:27"],
+  "50breast":["50 m breaststroke","45.36"],
+  "200breast":["200 m breaststroke","3:48.59"],
+  "pushups":["Full-depth push-ups","8 shallow"],
+  "deadhang":["Dead hang","15 sec"],
+  "pullups":["Pull-ups","0"],
+  "dips":["Dips","8+"],
+  "plank":["Maximum plank","3:40"]
+};
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function iso(date){
+  return date.toISOString().slice(0,10);
+}
+
+function workoutTypeFor(date){
+  const key = iso(date);
+  if(holidays.has(key)) return "holiday";
+  const diff = Math.round((date - startDate)/86400000);
+  return rotation[((diff % 7)+7)%7];
+}
+
+function showPanel(id){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===id));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===id));
+}
+document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>showPanel(btn.dataset.panel)));
+
+function renderCalendar(){
+  const grid = document.getElementById("calendarGrid");
+  grid.innerHTML="";
+  const year=2026;
+  const month=state.month;
+  document.getElementById("monthTitle").textContent=new Date(year,month,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const first = new Date(year,month,1);
+  const mondayIndex=(first.getDay()+6)%7;
+  for(let i=0;i<mondayIndex;i++){
+    const blank=document.createElement("div");
+    grid.appendChild(blank);
+  }
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  for(let day=1;day<=daysInMonth;day++){
+    const date=new Date(year,month,day,12);
+    if(date<startDate || date>endDate){
+      const blank=document.createElement("div");
+      grid.appendChild(blank);
+      continue;
+    }
+    const key=iso(date);
+    const type=workoutTypeFor(date);
+    const btn=document.createElement("button");
+    btn.className="day";
+    if(state.completed[key]) btn.classList.add("complete");
+    if(type==="holiday") btn.classList.add("holiday");
+    if(state.selectedDate===key) btn.classList.add("selected");
+    btn.innerHTML=`<div class="num">${day}</div><div class="workout">${workouts[type].title}</div>`;
+    btn.addEventListener("click",()=>{
+      state.selectedDate=key;
+      save();
+      renderSession();
+      renderCalendar();
+      showPanel("sessionPanel");
+    });
+    grid.appendChild(btn);
+  }
+}
+
+document.getElementById("prevMonth").addEventListener("click",()=>{
+  state.month=Math.max(6,state.month-1);save();renderCalendar();
+});
+document.getElementById("nextMonth").addEventListener("click",()=>{
+  state.month=Math.min(7,state.month+1);save();renderCalendar();
+});
+
+function renderSession(){
+  const date=new Date(state.selectedDate+"T12:00:00");
+  const type=workoutTypeFor(date);
+  const workout=workouts[type];
+  document.getElementById("sessionDate").textContent=date.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("sessionTitle").textContent=workout.title;
+  document.getElementById("sessionPurpose").textContent=workout.purpose;
+  document.getElementById("sessionDuration").textContent=workout.duration;
+  document.getElementById("sessionDifficulty").textContent=workout.difficulty;
+  document.getElementById("sessionTip").textContent=workout.tip;
+  const list=document.getElementById("exerciseList");
+  list.innerHTML="";
+  const checks=state.checks[state.selectedDate]||{};
+  workout.exercises.forEach((ex,index)=>{
+    const [name,summary,equipment,steps,easier,safety]=ex;
+    const div=document.createElement("div");
+    div.className="exercise";
+    div.innerHTML=`
+      <div class="exercise-row">
+        <input type="checkbox" id="ex-${index}" ${checks[index]?"checked":""}>
+        <label for="ex-${index}" style="margin:0"><strong>${name}</strong><br><span class="muted">${summary}</span></label>
+      </div>
+      <details>
+        <summary>Instructions</summary>
+        <p><strong>Equipment:</strong> ${equipment}</p>
+        <p><strong>How:</strong> ${steps}</p>
+        <p><strong>Easier version:</strong> ${easier}</p>
+        <p><strong>Safety:</strong> ${safety}</p>
+      </details>`;
+    const box=div.querySelector("input");
+    box.addEventListener("change",()=>{
+      state.checks[state.selectedDate]=state.checks[state.selectedDate]||{};
+      state.checks[state.selectedDate][index]=box.checked;
+      save();
+      updateSessionProgress();
+      updateStats();
+    });
+    list.appendChild(div);
+  });
+  updateSessionProgress();
+}
+
+function updateSessionProgress(){
+  const date=new Date(state.selectedDate+"T12:00:00");
+  const workout=workouts[workoutTypeFor(date)];
+  const checks=state.checks[state.selectedDate]||{};
+  const done=Object.values(checks).filter(Boolean).length;
+  const percent=Math.round(done/workout.exercises.length*100);
+  document.getElementById("sessionBar").style.width=percent+"%";
+  document.getElementById("sessionPercent").textContent=percent+"%";
+  document.getElementById("completeSessionBtn").disabled=done!==workout.exercises.length;
+}
+
+document.getElementById("completeSessionBtn").addEventListener("click",()=>{
+  state.completed[state.selectedDate]=true;
+  save();
+  renderCalendar();
+  updateStats();
+  document.getElementById("completeSessionBtn").textContent="Session completed";
+});
+
+function updateStats(){
+  const sessions=Object.values(state.completed).filter(Boolean).length;
+  let exercises=0;
+  Object.values(state.checks).forEach(group=>exercises+=Object.values(group).filter(Boolean).length);
+  document.getElementById("sessionsDone").textContent=sessions;
+  document.getElementById("exercisesDone").textContent=exercises;
+}
+
+function renderGoals(){
+  document.querySelectorAll("[data-goal]").forEach(box=>{
+    box.checked=!!state.goals[box.dataset.goal];
+    box.addEventListener("change",()=>{
+      state.goals[box.dataset.goal]=box.checked;
+      save();
+    });
+  });
+}
+
+function renderRecords(){
+  const tbody=document.getElementById("recordsTable");
+  tbody.innerHTML="";
+  Object.entries(baseline).forEach(([key,[label,start]])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${label}</td><td>${start}</td><td>${state.records[key]||"—"}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById("saveRecordBtn").addEventListener("click",()=>{
+  const type=document.getElementById("recordType").value;
+  const value=document.getElementById("recordValue").value.trim();
+  const msg=document.getElementById("recordMessage");
+  if(!value){
+    msg.textContent="Enter a result first.";
+    return;
+  }
+  state.records[type]=value;
+  save();
+  renderRecords();
+  document.getElementById("recordValue").value="";
+  msg.textContent="Saved on this phone.";
+});
+
+renderCalendar();
+renderSession();
+renderGoals();
+renderRecords();
+updateStats();
+</script>
+</body>
+</html>
