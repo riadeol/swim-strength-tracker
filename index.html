@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#07182d" />
-  <title>Swim & Strength Tracker</title>
+  <title>Swim Power</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -132,8 +132,8 @@
 <div class="app">
   <header class="topbar">
     <div>
-      <h1>Swim & Strength Tracker</h1>
-      <div class="subtitle">20 July to 31 August 2026</div>
+      <h1>Swim Power</h1>
+      <div class="subtitle">20 July to 31 August 2026 · Flexible Calendar v3</div>
     </div>
     <div class="pill">Saved automatically on this device</div>
   </header>
@@ -153,7 +153,7 @@
   </section>
 
   <section id="calendarPanel" class="panel active">
-    <div class="callout"><strong>Holiday:</strong> 27–30 July are recovery days. You do not need to catch up afterwards.</div>
+    <div class="callout"><strong>Flexible schedule:</strong> tap any training day, then choose <strong>Make this my rest day</strong>. The workout automatically moves to the original rest day, so you keep the same number of sessions. Holiday dates stay as recovery days.</div>
     <div class="section-title">
       <h2 id="monthTitle">July 2026</h2>
       <div class="month-nav">
@@ -177,6 +177,9 @@
         <div class="progress-track"><div id="sessionBar" class="progress-fill"></div></div>
         <div id="exerciseList"></div>
         <button id="completeSessionBtn" class="primary" disabled style="margin-top:14px;width:100%">Complete session</button>
+        <button id="swapRestBtn" class="secondary" style="margin-top:10px;width:100%">Make this my rest day</button>
+        <button id="resetWeekBtn" class="secondary" style="margin-top:10px;width:100%">Reset this week to the normal schedule</button>
+        <p id="scheduleMessage" class="muted" style="margin-top:10px"></p>
       </div>
       <div class="card">
         <h3>Today's focus</h3>
@@ -204,8 +207,8 @@
               <option value="50breast">50 m breaststroke</option>
               <option value="200breast">200 m breaststroke</option>
               <option value="pushups">Full-depth push-ups</option>
-              <option value="deadhang">Dead hang</option>
-              <option value="pullups">Pull-ups</option>
+              <option value="backpackrow">Backpack row weight or reps</option>
+              <option value="pullups">Pull-ups (bonus)</option>
               <option value="dips">Dips</option>
               <option value="plank">Maximum plank</option>
             </select>
@@ -246,10 +249,11 @@
       <h2>Strength goals</h2>
       <div class="goal-grid">
         <label class="goal"><input type="checkbox" data-goal="g5"><span><strong>10 clean full-depth push-ups</strong><br><span class="muted">Start: about 8 shallow</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g6"><span><strong>30-second dead hang</strong><br><span class="muted">Start: about 15 seconds</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g7"><span><strong>First controlled pull-up</strong><br><span class="muted">Start: 0</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g6"><span><strong>Build powerful swimming arms</strong><br><span class="muted">Improve rows, curls, shoulder control and upper-back strength</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g7"><span><strong>Increase backpack-row strength</strong><br><span class="muted">Add weight or repetitions while keeping perfect form</span></span></label>
         <label class="goal"><input type="checkbox" data-goal="g8"><span><strong>15 controlled dips</strong><br><span class="muted">Start: 8+</span></span></label>
         <label class="goal"><input type="checkbox" data-goal="g9"><span><strong>1:30 plank feels comfortable</strong><br><span class="muted">Daily hold: 1:20, maximum: 3:40</span></span></label>
+        <label class="goal"><input type="checkbox" data-goal="g10"><span><strong>Bonus: first pull-up</strong><br><span class="muted">Not a main focus—just a milestone if your strength carries over</span></span></label>
       </div>
     </div>
 
@@ -282,6 +286,7 @@ const state = {
   completed: saved.completed || {},
   goals: saved.goals || {},
   records: saved.records || {},
+  scheduleOverrides: saved.scheduleOverrides || {},
   month: saved.month ?? 6
 };
 
@@ -300,17 +305,20 @@ const workouts = {
     ]
   },
   upper: {
-    title:"Upper-body strength",
-    purpose:"Build pushing and pulling strength for faster freestyle.",
+    title:"Swim Power",
+    purpose:"Build stronger arms, shoulders, upper back and core for faster swimming. A future pull-up is a bonus, not the main focus.",
     duration:"35–45 min",
     difficulty:"Moderate",
-    tip:"Use full range and controlled movement. Quality beats speed.",
+    tip:"Use smooth, controlled repetitions. Increase backpack weight gradually only when your technique stays strong.",
     exercises:[
-      ["Full-depth push-ups","3 sets of 4–6","Floor or bench","Keep your body straight and lower your chest close to the floor.","Incline push-ups","Stop before the reps become shallow."],
-      ["Dead hangs","3 × 10–15 sec","Pull-up bar","Hang with lightly active shoulders.","Keep feet supported","Do not swing."],
-      ["Scapular pull-ups","3 × 5","Pull-up bar","Keep arms straight and pull shoulder blades down.","Use a band","Use a small controlled range."],
-      ["Assisted pull-ups","3 × 4–6","Band or assisted machine","Pull chest toward the bar without kicking.","Use more assistance","Do not jerk."],
-      ["Dips","3 × 5–8","Parallel bars or bench","Lower only as far as your shoulders feel comfortable.","Bench dips","Do not drop too deep."]
+      ["Full-depth push-ups","3 sets of 4–6","Floor or bench","Keep your body straight and lower your chest close to the floor.","Incline push-ups","Stop before the repetitions become shallow."],
+      ["Backpack rows","3 sets of 8–12 each arm","Backpack with books or weights","Support one hand on a bench or chair, pull the backpack toward your hip, and squeeze your shoulder blade.","Use a lighter backpack","Keep your back flat and do not twist."],
+      ["Reverse snow angels","3 sets of 8–12","Floor or mat","Lie face down and sweep straight arms slowly from overhead toward your hips.","Use a smaller arm range","Keep your neck relaxed."],
+      ["Prone Y-T-W raises","2–3 rounds of 6 each position","Floor or mat","Lift your arms into Y, T and W shapes while gently squeezing your shoulder blades.","Do the movement without lifting very high","Do not shrug your shoulders."],
+      ["Backpack biceps curls","3 sets of 8–12","Backpack or dumbbells","Keep elbows close to your sides and curl without swinging.","Use less weight","Move slowly and keep wrists straight."],
+      ["Shoulder external rotations","3 sets of 10–15 each side","Light resistance band or very light weight","Keep your elbow tucked and rotate your forearm outward under control.","Use no weight","Use very light resistance and stop if the shoulder pinches."],
+      ["Hollow hold","4 × 15–25 sec","Mat","Press your lower back into the floor and keep your ribs tucked.","Bend your knees","Stop if your lower back lifts."],
+      ["Dead bugs","3 × 8 each side","Mat","Move the opposite arm and leg slowly while keeping your trunk still.","Move only your legs","Keep the lower back gently pressed down."]
     ]
   },
   speed: {
@@ -374,7 +382,7 @@ const workouts = {
   }
 };
 
-const rotation = ["pull","upper","speed","core","endurance","upper","recovery"];
+const rotation = ["pull","upper","speed","core","recovery","upper","endurance"];
 const startDate = new Date("2026-07-20T12:00:00");
 const endDate = new Date("2026-08-31T12:00:00");
 const holidays = new Set(["2026-07-27","2026-07-28","2026-07-29","2026-07-30"]);
@@ -389,8 +397,8 @@ const baseline = {
   "50breast":["50 m breaststroke","45.36"],
   "200breast":["200 m breaststroke","3:48.59"],
   "pushups":["Full-depth push-ups","8 shallow"],
-  "deadhang":["Dead hang","15 sec"],
-  "pullups":["Pull-ups","0"],
+  "backpackrow":["Backpack row","Not tested"],
+  "pullups":["Pull-ups (bonus)","0"],
   "dips":["Dips","8+"],
   "plank":["Maximum plank","3:40"]
 };
@@ -403,11 +411,75 @@ function iso(date){
   return date.toISOString().slice(0,10);
 }
 
-function workoutTypeFor(date){
+function normalWorkoutTypeFor(date){
   const key = iso(date);
   if(holidays.has(key)) return "holiday";
   const diff = Math.round((date - startDate)/86400000);
   return rotation[((diff % 7)+7)%7];
+}
+
+function workoutTypeFor(date){
+  const key = iso(date);
+  if(holidays.has(key)) return "holiday";
+  return state.scheduleOverrides[key] || normalWorkoutTypeFor(date);
+}
+
+function mondayOfWeek(date){
+  const d=new Date(date);
+  const day=(d.getDay()+6)%7;
+  d.setDate(d.getDate()-day);
+  d.setHours(12,0,0,0);
+  return d;
+}
+
+function datesInWeek(date){
+  const monday=mondayOfWeek(date);
+  return Array.from({length:7},(_,i)=>{
+    const d=new Date(monday);
+    d.setDate(monday.getDate()+i);
+    return d;
+  }).filter(d=>d>=startDate && d<=endDate);
+}
+
+function swapSelectedDayWithRest(){
+  const selected=new Date(state.selectedDate+"T12:00:00");
+  const selectedKey=iso(selected);
+  const message=document.getElementById("scheduleMessage");
+  if(holidays.has(selectedKey)){
+    message.textContent="Holiday recovery days cannot be moved.";
+    return;
+  }
+  const selectedType=workoutTypeFor(selected);
+  if(selectedType==="recovery"){
+    message.textContent="This is already your rest day for this week.";
+    return;
+  }
+  const week=datesInWeek(selected);
+  const restDate=week.find(d=>workoutTypeFor(d)==="recovery" && !holidays.has(iso(d)));
+  if(!restDate){
+    message.textContent="I could not find a movable rest day in this week.";
+    return;
+  }
+  const restKey=iso(restDate);
+  state.scheduleOverrides[selectedKey]="recovery";
+  state.scheduleOverrides[restKey]=selectedType;
+  delete state.checks[selectedKey];
+  delete state.checks[restKey];
+  delete state.completed[selectedKey];
+  delete state.completed[restKey];
+  save();
+  renderCalendar();
+  renderSession();
+  message.textContent=`Rest day moved here. ${workouts[selectedType].title} has moved to ${restDate.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}.`;
+}
+
+function resetSelectedWeek(){
+  const selected=new Date(state.selectedDate+"T12:00:00");
+  datesInWeek(selected).forEach(d=>delete state.scheduleOverrides[iso(d)]);
+  save();
+  renderCalendar();
+  renderSession();
+  document.getElementById("scheduleMessage").textContent="This week is back to the normal schedule.";
 }
 
 function showPanel(id){
@@ -472,6 +544,13 @@ function renderSession(){
   document.getElementById("sessionDuration").textContent=workout.duration;
   document.getElementById("sessionDifficulty").textContent=workout.difficulty;
   document.getElementById("sessionTip").textContent=workout.tip;
+  const swapBtn=document.getElementById("swapRestBtn");
+  const resetBtn=document.getElementById("resetWeekBtn");
+  const scheduleMessage=document.getElementById("scheduleMessage");
+  scheduleMessage.textContent="";
+  swapBtn.disabled = type==="holiday" || type==="recovery";
+  swapBtn.textContent = type==="recovery" ? "This is your rest day" : "Make this my rest day";
+  resetBtn.disabled = !datesInWeek(date).some(d=>state.scheduleOverrides[iso(d)]);
   const list=document.getElementById("exerciseList");
   list.innerHTML="";
   const checks=state.checks[state.selectedDate]||{};
@@ -522,6 +601,9 @@ document.getElementById("completeSessionBtn").addEventListener("click",()=>{
   updateStats();
   document.getElementById("completeSessionBtn").textContent="Session completed";
 });
+
+document.getElementById("swapRestBtn").addEventListener("click",swapSelectedDayWithRest);
+document.getElementById("resetWeekBtn").addEventListener("click",resetSelectedWeek);
 
 function updateStats(){
   const sessions=Object.values(state.completed).filter(Boolean).length;

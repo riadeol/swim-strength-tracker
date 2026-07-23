@@ -1,7 +1,7 @@
 {
-  "name": "Swim & Strength Tracker",
-  "short_name": "Swim Tracker",
-  "description": "A personal swim and upper-body strength training tracker.",
+  "name": "Swim Power \u2013 Flexible Calendar",
+  "short_name": "Swim Power",
+  "description": "A flexible swim and strength calendar that lets you move your weekly rest day.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
