@@ -1,4 +1,4 @@
-const CACHE_NAME = "swim-power-v3-flexible";
+const CACHE_NAME = "swim-power-v4";
 const ASSETS = ["./manifest.webmanifest","./icon-192.png","./icon-512.png"];
 
 self.addEventListener("install", event => {

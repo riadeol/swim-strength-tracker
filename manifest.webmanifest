@@ -1,7 +1,7 @@
 {
-  "name": "Swim Power \u2013 Flexible Calendar",
+  "name": "Swim Power V4",
   "short_name": "Swim Power",
-  "description": "A flexible swim and strength calendar that lets you move your weekly rest day.",
+  "description": "Swim Power with flexible difficulty, rest timer and personal-best test days.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

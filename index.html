@@ -126,6 +126,24 @@
       .day .workout{display:none}
       .form-grid{grid-template-columns:1fr}
     }
+
+    .difficulty-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+    .difficulty-btn{
+      border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+      padding:9px 12px;border-radius:12px;font-weight:800
+    }
+    .difficulty-btn.active{background:var(--accent);color:#00182d;border-color:transparent}
+    .timer-box{display:grid;gap:12px}
+    .timer-display{font-size:2.4rem;font-weight:900;letter-spacing:.04em;text-align:center}
+    .timer-buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .timer-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .pb-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .pb-card{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--panel-2)}
+    @media(max-width:560px){
+      .timer-buttons{grid-template-columns:repeat(3,1fr)}
+      .pb-grid{grid-template-columns:1fr}
+    }
+
   </style>
 </head>
 <body>
@@ -174,6 +192,33 @@
         <h2 id="sessionTitle"></h2>
         <p id="sessionPurpose" class="muted"></p>
         <p><span id="sessionDuration" class="badge"></span> <span id="sessionDifficulty" class="badge"></span></p>
+        <div class="difficulty-row" aria-label="Workout difficulty">
+          <button type="button" class="difficulty-btn" data-difficulty="easy">Easy</button>
+          <button type="button" class="difficulty-btn active" data-difficulty="standard">Standard</button>
+          <button type="button" class="difficulty-btn" data-difficulty="hard">Hard</button>
+        </div>
+
+        <div class="card timer-box" style="margin-top:14px">
+          <div>
+            <h3 style="margin-bottom:4px">Rest timer</h3>
+            <p class="muted" style="margin-bottom:0">Choose a rest time, then start the countdown.</p>
+          </div>
+          <div id="timerDisplay" class="timer-display">00:45</div>
+          <div class="timer-buttons">
+            <button type="button" class="secondary timer-preset" data-seconds="20">20s</button>
+            <button type="button" class="secondary timer-preset" data-seconds="30">30s</button>
+            <button type="button" class="secondary timer-preset" data-seconds="45">45s</button>
+            <button type="button" class="secondary timer-preset" data-seconds="60">60s</button>
+            <button type="button" class="secondary timer-preset" data-seconds="90">90s</button>
+          </div>
+          <div class="timer-controls">
+            <button id="timerStart" type="button" class="primary">Start</button>
+            <button id="timerPause" type="button" class="secondary">Pause</button>
+            <button id="timerReset" type="button" class="secondary">Reset</button>
+          </div>
+          <p id="timerMessage" class="muted" style="margin-bottom:0" aria-live="polite"></p>
+        </div>
+
         <div class="progress-track"><div id="sessionBar" class="progress-fill"></div></div>
         <div id="exerciseList"></div>
         <button id="completeSessionBtn" class="primary" disabled style="margin-top:14px;width:100%">Complete session</button>
@@ -232,6 +277,51 @@
         </div>
       </div>
     </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="section-title" style="margin-top:0">
+        <div>
+          <h2 style="margin-bottom:4px">Personal-best test days</h2>
+          <p class="muted" style="margin-bottom:0">Every two weeks, test the key swim and strength benchmarks.</p>
+        </div>
+        <span id="nextPbTestBadge" class="badge">Next test</span>
+      </div>
+
+      <div class="pb-grid">
+        <div class="pb-card">
+          <strong>Test Day 1</strong>
+          <p class="muted">2 August 2026</p>
+          <p>50 m free, 100 m free, push-ups, dips, plank.</p>
+        </div>
+        <div class="pb-card">
+          <strong>Test Day 2</strong>
+          <p class="muted">16 August 2026</p>
+          <p>Repeat the same tests and compare against your baseline.</p>
+        </div>
+        <div class="pb-card">
+          <strong>Final Test</strong>
+          <p class="muted">30 August 2026</p>
+          <p>Final PB attempt before the programme ends.</p>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;margin-top:14px">
+        <table>
+          <thead>
+            <tr><th>Test</th><th>Baseline</th><th>Latest</th><th>Goal</th></tr>
+          </thead>
+          <tbody id="pbTable">
+            <tr><td>50 m freestyle</td><td>39.24</td><td id="pb-50free">—</td><td>Under 38.50</td></tr>
+            <tr><td>100 m freestyle</td><td>1:37</td><td id="pb-100free">—</td><td>Under 1:34</td></tr>
+            <tr><td>200 m freestyle</td><td>3:29</td><td id="pb-200free">—</td><td>Under 3:22</td></tr>
+            <tr><td>Full-depth push-ups</td><td>8 shallow</td><td id="pb-pushups">—</td><td>10 clean</td></tr>
+            <tr><td>Dips</td><td>8+</td><td id="pb-dips">—</td><td>15 controlled</td></tr>
+            <tr><td>Maximum plank</td><td>3:40</td><td id="pb-plank">—</td><td>Maintain strong form</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
   </section>
 
   <section id="goalsPanel" class="panel">
@@ -286,6 +376,7 @@ const state = {
   completed: saved.completed || {},
   goals: saved.goals || {},
   records: saved.records || {},
+  difficulty: saved.difficulty || {},
   scheduleOverrides: saved.scheduleOverrides || {},
   month: saved.month ?? 6
 };
@@ -386,6 +477,7 @@ const rotation = ["pull","upper","speed","core","recovery","upper","endurance"];
 const startDate = new Date("2026-07-20T12:00:00");
 const endDate = new Date("2026-08-31T12:00:00");
 const holidays = new Set(["2026-07-27","2026-07-28","2026-07-29","2026-07-30"]);
+const pbTestDates = new Set(["2026-08-02","2026-08-16","2026-08-30"]);
 
 const baseline = {
   "50free":["50 m freestyle","39.24"],
@@ -468,7 +560,76 @@ function swapSelectedDayWithRest(){
   delete state.completed[selectedKey];
   delete state.completed[restKey];
   save();
-  renderCalendar();
+  
+let timerSelected = 45;
+let timerRemaining = 45;
+let timerInterval = null;
+
+function formatTimer(seconds){
+  const mins = Math.floor(seconds/60);
+  const secs = seconds%60;
+  return String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+}
+
+function updateTimerDisplay(){
+  document.getElementById("timerDisplay").textContent = formatTimer(timerRemaining);
+}
+
+document.querySelectorAll(".timer-preset").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerSelected = Number(btn.dataset.seconds);
+    timerRemaining = timerSelected;
+    document.getElementById("timerMessage").textContent = "";
+    updateTimerDisplay();
+  });
+});
+
+document.getElementById("timerStart").addEventListener("click",()=>{
+  if(timerInterval) return;
+  if(timerRemaining <= 0) timerRemaining = timerSelected;
+  document.getElementById("timerMessage").textContent = "Resting…";
+  timerInterval = setInterval(()=>{
+    timerRemaining--;
+    updateTimerDisplay();
+    if(timerRemaining <= 0){
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById("timerMessage").textContent = "Rest finished — ready for the next set.";
+      if(navigator.vibrate) navigator.vibrate([150,100,150]);
+    }
+  },1000);
+});
+
+document.getElementById("timerPause").addEventListener("click",()=>{
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById("timerMessage").textContent = "Timer paused.";
+});
+
+document.getElementById("timerReset").addEventListener("click",()=>{
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerRemaining = timerSelected;
+  document.getElementById("timerMessage").textContent = "";
+  updateTimerDisplay();
+});
+
+function renderPbData(){
+  ["50free","100free","200free","pushups","dips","plank"].forEach(key=>{
+    const cell=document.getElementById("pb-"+key);
+    if(cell) cell.textContent=state.records[key]||"—";
+  });
+  const today=new Date();
+  const tests=[new Date("2026-08-02T12:00:00"),new Date("2026-08-16T12:00:00"),new Date("2026-08-30T12:00:00")];
+  const next=tests.find(d=>d>=today);
+  document.getElementById("nextPbTestBadge").textContent=next
+    ? "Next: "+next.toLocaleDateString("en-GB",{day:"numeric",month:"short"})
+    : "Tests complete";
+}
+
+renderCalendar();
   renderSession();
   message.textContent=`Rest day moved here. ${workouts[selectedType].title} has moved to ${restDate.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}.`;
 }
@@ -515,7 +676,7 @@ function renderCalendar(){
     if(state.completed[key]) btn.classList.add("complete");
     if(type==="holiday") btn.classList.add("holiday");
     if(state.selectedDate===key) btn.classList.add("selected");
-    btn.innerHTML=`<div class="num">${day}</div><div class="workout">${workouts[type].title}</div>`;
+    btn.innerHTML=`<div class="num">${day}</div><div class="workout">${workouts[type].title}</div>${pbTestDates.has(key)?'<div class="badge" style="margin-top:6px">PB Test</div>':""}`;
     btn.addEventListener("click",()=>{
       state.selectedDate=key;
       save();
@@ -533,6 +694,39 @@ document.getElementById("prevMonth").addEventListener("click",()=>{
 document.getElementById("nextMonth").addEventListener("click",()=>{
   state.month=Math.min(7,state.month+1);save();renderCalendar();
 });
+
+
+function getDifficulty(){
+  return state.difficulty[state.selectedDate] || "standard";
+}
+
+function difficultyText(text, level){
+  if(level === "easy"){
+    return text
+      .replace(/6 × 50/g,"4 × 50")
+      .replace(/8 × 25/g,"6 × 25")
+      .replace(/6 × 50/g,"4 × 50")
+      .replace(/4 × 100/g,"3 × 75")
+      .replace(/3 sets/g,"2 sets")
+      .replace(/4 ×/g,"3 ×");
+  }
+  if(level === "hard"){
+    return text
+      .replace(/6 × 50/g,"8 × 50")
+      .replace(/8 × 25/g,"10 × 25")
+      .replace(/4 × 100/g,"5 × 100")
+      .replace(/3 sets/g,"4 sets")
+      .replace(/3 ×/g,"4 ×");
+  }
+  return text;
+}
+
+function renderDifficultyButtons(){
+  const level = getDifficulty();
+  document.querySelectorAll(".difficulty-btn").forEach(btn=>{
+    btn.classList.toggle("active", btn.dataset.difficulty === level);
+  });
+}
 
 function renderSession(){
   const date=new Date(state.selectedDate+"T12:00:00");
@@ -554,6 +748,8 @@ function renderSession(){
   const list=document.getElementById("exerciseList");
   list.innerHTML="";
   const checks=state.checks[state.selectedDate]||{};
+  const level=getDifficulty();
+  renderDifficultyButtons();
   workout.exercises.forEach((ex,index)=>{
     const [name,summary,equipment,steps,easier,safety]=ex;
     const div=document.createElement("div");
@@ -561,7 +757,7 @@ function renderSession(){
     div.innerHTML=`
       <div class="exercise-row">
         <input type="checkbox" id="ex-${index}" ${checks[index]?"checked":""}>
-        <label for="ex-${index}" style="margin:0"><strong>${name}</strong><br><span class="muted">${summary}</span></label>
+        <label for="ex-${index}" style="margin:0"><strong>${name}</strong><br><span class="muted">${difficultyText(summary, level)}</span></label>
       </div>
       <details>
         <summary>Instructions</summary>
@@ -593,6 +789,16 @@ function updateSessionProgress(){
   document.getElementById("sessionPercent").textContent=percent+"%";
   document.getElementById("completeSessionBtn").disabled=done!==workout.exercises.length;
 }
+
+
+document.querySelectorAll(".difficulty-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    state.difficulty[state.selectedDate]=btn.dataset.difficulty;
+    save();
+    renderSession();
+  });
+});
+
 
 document.getElementById("completeSessionBtn").addEventListener("click",()=>{
   state.completed[state.selectedDate]=true;
@@ -644,6 +850,7 @@ document.getElementById("saveRecordBtn").addEventListener("click",()=>{
   state.records[type]=value;
   save();
   renderRecords();
+  renderPbData();
   document.getElementById("recordValue").value="";
   msg.textContent="Saved on this phone.";
 });
@@ -652,6 +859,8 @@ renderCalendar();
 renderSession();
 renderGoals();
 renderRecords();
+renderPbData();
+updateTimerDisplay();
 updateStats();
 </script>
 
