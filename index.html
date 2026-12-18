@@ -1,876 +1,214 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#07182d" />
-  <title>Swim Power</title>
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-
-  <style>
-    :root{
-      --bg:#061321;
-      --panel:#0b2036;
-      --panel-2:#102a46;
-      --border:#24415f;
-      --text:#eef6ff;
-      --muted:#9fb4c9;
-      --accent:#35a7ff;
-      --accent-2:#56d4ff;
-      --success:#43d19e;
-      --warning:#ffcc66;
-      --danger:#ff7a88;
-      --shadow:0 14px 30px rgba(0,0,0,.25);
-    }
-    *{box-sizing:border-box}
-    body{
-      margin:0;
-      font-family:Arial,Helvetica,sans-serif;
-      background:linear-gradient(180deg,#04101d,#07182d 30%,#081a2e);
-      color:var(--text);
-      min-height:100vh;
-    }
-    button,input,select{font:inherit}
-    button{cursor:pointer}
-    .app{max-width:1100px;margin:auto;padding:16px 16px 90px}
-    .topbar{
-      display:flex;justify-content:space-between;gap:16px;align-items:center;
-      padding:18px;border:1px solid var(--border);border-radius:22px;
-      background:rgba(11,32,54,.92);box-shadow:var(--shadow);position:sticky;top:10px;z-index:20;
-      backdrop-filter:blur(10px);
-    }
-    h1,h2,h3,p{margin-top:0}
-    h1{font-size:1.35rem;margin-bottom:4px}
-    .subtitle{color:var(--muted);font-size:.92rem}
-    .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);
-      border-radius:999px;padding:7px 10px;background:var(--panel-2);color:var(--muted);font-size:.85rem}
-    .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
-    .tab{
-      border:1px solid var(--border);background:var(--panel);color:var(--muted);
-      padding:12px;border-radius:14px;font-weight:700
-    }
-    .tab.active{background:var(--accent);color:#00182d;border-color:transparent}
-    .panel{display:none}
-    .panel.active{display:block}
-    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-    .card{
-      background:linear-gradient(180deg,var(--panel),#0a1c30);
-      border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow)
-    }
-    .stat-value{font-size:1.8rem;font-weight:800;margin:4px 0}
-    .muted{color:var(--muted)}
-    .section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 10px}
-    .calendar-head,.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
-    .calendar-head div{text-align:center;color:var(--muted);font-size:.8rem;padding:6px}
-    .day{
-      min-height:104px;border:1px solid var(--border);background:var(--panel);
-      border-radius:14px;padding:10px;text-align:left;color:var(--text)
-    }
-    .day:hover{border-color:var(--accent)}
-    .day .num{font-weight:800;font-size:1.05rem}
-    .day .workout{font-size:.78rem;color:var(--muted);margin-top:7px;line-height:1.25}
-    .day.complete{outline:2px solid var(--success)}
-    .day.holiday{background:#17243a}
-    .day.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(53,167,255,.25)}
-    .session-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
-    .exercise{
-      border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:10px;background:var(--panel-2)
-    }
-    .exercise-row{display:flex;gap:10px;align-items:flex-start}
-    .exercise input{margin-top:4px;width:20px;height:20px}
-    details{margin-top:10px}
-    summary{color:var(--accent-2);font-weight:700}
-    .progress-track{height:12px;background:#17314d;border-radius:999px;overflow:hidden}
-    .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--success));width:0}
-    .primary,.secondary,.danger{
-      border:0;border-radius:12px;padding:11px 14px;font-weight:800
-    }
-    .primary{background:var(--accent);color:#00182d}
-    .secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--border)}
-    .danger{background:var(--danger);color:#2b0007}
-    .primary:disabled{opacity:.35;cursor:not-allowed}
-    .goal-grid,.record-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-    .goal{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2)}
-    .goal input{width:20px;height:20px;margin-top:2px}
-    label{display:block;font-weight:700;margin-bottom:6px}
-    input[type="text"],input[type="number"],select{
-      width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--border);
-      background:#07182d;color:var(--text)
-    }
-    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    table{width:100%;border-collapse:collapse}
-    th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left}
-    th{color:var(--muted);font-size:.85rem}
-    .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#16324e;color:var(--accent-2);font-size:.78rem}
-    .callout{border-left:4px solid var(--accent);padding:12px 14px;background:#0b2742;border-radius:12px}
-    .month-nav{display:flex;gap:8px;align-items:center}
-    @media(max-width:800px){
-      .stats{grid-template-columns:repeat(2,1fr)}
-      .session-grid,.goal-grid,.record-grid{grid-template-columns:1fr}
-      .day{min-height:88px;padding:8px}
-      .day .workout{font-size:.7rem}
-    }
-    @media(max-width:560px){
-      .app{padding:10px 10px 85px}
-      .topbar{align-items:flex-start}
-      .pill{display:none}
-      .tabs{position:fixed;left:0;right:0;bottom:0;background:#061321;padding:10px;z-index:30;margin:0;border-top:1px solid var(--border)}
-      .tab{font-size:.78rem;padding:10px 6px}
-      .calendar-head,.calendar-grid{gap:4px}
-      .day{min-height:72px;border-radius:10px}
-      .day .workout{display:none}
-      .form-grid{grid-template-columns:1fr}
-    }
-
-    .difficulty-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-    .difficulty-btn{
-      border:1px solid var(--border);background:var(--panel-2);color:var(--text);
-      padding:9px 12px;border-radius:12px;font-weight:800
-    }
-    .difficulty-btn.active{background:var(--accent);color:#00182d;border-color:transparent}
-    .timer-box{display:grid;gap:12px}
-    .timer-display{font-size:2.4rem;font-weight:900;letter-spacing:.04em;text-align:center}
-    .timer-buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-    .timer-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-    .pb-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-    .pb-card{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--panel-2)}
-    @media(max-width:560px){
-      .timer-buttons{grid-template-columns:repeat(3,1fr)}
-      .pb-grid{grid-template-columns:1fr}
-    }
-
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081827"><meta name="description" content="Swim Power holiday training tracker">
+<title>Swim Power V5</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#081827;--panel:#102739;--panel2:#12364a;--border:#24475c;--ink:#ecf7fc;--muted:#a4bbca;--aqua:#67e8f9;--green:#86efac;--amber:#fcd78a;--shadow:0 12px 30px #020b1550}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at top right,#11364c 0,transparent 45%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}button{border:1px solid var(--border);background:var(--panel);border-radius:12px;min-height:42px;padding:9px 13px;font-weight:650}button.primary{background:var(--aqua);border-color:var(--aqua);color:#092132;font-weight:800}button.on{background:#175469;border-color:#419bad;color:var(--aqua)}button.ghost{background:transparent}button.small{min-height:36px;padding:6px 10px;font-size:.83rem}input:not([type=checkbox]),select,textarea{width:100%;padding:11px;border-radius:11px;border:1px solid var(--border);background:#091c2c;min-height:44px}input[type=checkbox]{accent-color:#67e8f9;width:22px;height:22px;flex:none;cursor:pointer}h1,h2,h3,p{margin:0}h1{font-size:1.5rem;letter-spacing:.055em;font-weight:850;color:var(--aqua);line-height:1.1}h2{font-size:1.55rem;line-height:1.2;letter-spacing:-.025em}h3{font-size:1.08rem}small,.muted{color:var(--muted);font-size:.84rem}.kicker{color:var(--aqua);font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;font-weight:800}.wrap{max-width:1050px;margin:auto;padding:20px 18px 112px}.header{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:17px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:48px;height:48px;border-radius:15px}.version{font-size:.72rem;color:var(--muted);border:1px solid var(--border);padding:4px 9px;border-radius:100px}.segmented{display:flex;gap:5px;background:#081b2c;padding:5px;border:1px solid var(--border);border-radius:14px}.segmented button{flex:1;border-color:transparent;background:transparent;padding:9px 4px}.segmented button.on{background:#175469;color:var(--aqua)}.season-dates{margin:9px 3px 20px}.stack{display:grid;gap:14px}.card{background:linear-gradient(150deg,#112e43,#102638 80%);border:1px solid var(--border);border-radius:18px;padding:17px;box-shadow:var(--shadow)}.hero{background:linear-gradient(135deg,#135775,#12364a 70%);border-color:#397b96;padding:24px;position:relative;overflow:hidden}.hero .waver{font-size:2.2rem;color:var(--aqua)}.hero h2{font-size:clamp(1.5rem,5vw,2.1rem);max-width:90%;margin:10px 0}.hero button{width:100%;margin-top:14px}.hero .muted{color:#c6e8f5}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.spread{justify-content:space-between}.twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric strong{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums;color:var(--aqua);line-height:1.2;margin-top:4px}.bar{background:#092033;border-radius:999px;height:9px;overflow:hidden;margin:10px 0 6px}.bar span{display:block;height:100%;background:linear-gradient(90deg,#39bce2,#86efac);border-radius:999px}.plan-row{width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:12px;background:var(--panel);border-radius:14px}.plan-row .symbol{font-size:1.25rem;min-width:31px;text-align:center}.plan-row .desc{flex:1;min-width:0}.plan-row .desc strong{display:block}.plan-row .arrow{color:var(--aqua)}.nav{position:fixed;bottom:0;left:0;width:100%;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#091b2bef;border-top:1px solid var(--border);display:flex;justify-content:center;gap:7px;z-index:10;backdrop-filter:blur(12px)}.nav button{width:min(160px,25%);display:grid;place-items:center;gap:3px;padding:6px 5px;min-height:53px;background:transparent;border-color:transparent;color:var(--muted);font-size:.75rem}.nav button.on{background:#174155;color:var(--aqua)}.nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;color:var(--muted);font-size:.72rem;padding:4px 0}.date{height:78px;padding:5px 2px;display:flex;flex-direction:column;justify-content:space-around;align-items:center;min-width:0;border-radius:10px;font-weight:650}.date span{font-size:.7rem;text-align:center;line-height:1.1;overflow-wrap:anywhere}.date b{font-size:.98rem}.date.swim{background:#143b53;border-color:#265d78}.date.gym{background:#253049;border-color:#465674}.date.rest{background:#1c3036;border-color:#3a5055}.date.pb{background:#433d26;border-color:#89713c;color:#ffe5ab}.date.completed{box-shadow:inset 0 0 0 2px var(--green)}.date.selected{outline:2px solid var(--aqua);outline-offset:0}.date.today b{text-decoration:underline;text-decoration-color:var(--aqua);text-underline-offset:4px}.date.outside{opacity:.21}.calendar-tip{display:flex;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:.75rem}.dot{display:inline-block;width:8px;height:8px;background:#55b9d9;border-radius:50%;margin-right:4px}.pill{display:inline-flex;align-items:center;background:#143f52;border:1px solid #2a6076;color:#b6ecfa;padding:4px 10px;font-size:.75rem;border-radius:50px}.session-head{display:grid;gap:8px}.session-head h2{font-size:1.7rem}.session-layout{display:grid;gap:14px}.exercise{background:#10283b;border:1px solid var(--border);border-radius:14px;padding:13px}.exercise.checked{border-color:#438465;background:#102f32}.exercise .task{display:flex;align-items:flex-start;gap:10px}.task input{margin:3px 0 0}.exercise details{flex:1;min-width:0}.exercise summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:8px;justify-content:space-between}.exercise summary::-webkit-details-marker{display:none}.exercise summary::after{content:"+";color:var(--aqua);font-size:1.15rem}.exercise details[open] summary::after{content:"−"}.exercise .instructions{margin-top:11px;padding-top:10px;border-top:1px solid var(--border);display:grid;gap:7px;font-size:.85rem;color:#cee0eb}.exercise .instructions b{color:var(--ink)}.exercise .instructions label{display:grid;gap:4px}.exercise strong{display:block}.exercise small{display:block;line-height:1.4;margin-top:3px}.timer-display{font-size:2.5rem;line-height:1.1;font-weight:850;font-variant-numeric:tabular-nums;text-align:center;color:var(--aqua);margin:5px 0}.timer-presets,.timer-actions{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.timer-actions{grid-template-columns:repeat(3,1fr)}.timer-presets button{min-width:0;padding:7px 1px}.callout{border-left:3px solid var(--aqua);background:#103249;padding:12px;border-radius:10px;color:#c6e6f5;font-size:.85rem}.warn{border-color:var(--amber);color:#ffe1aa}.pb-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}.pb-row:last-child{border:0}.time{color:var(--aqua);font-size:1.45rem;font-weight:780;font-variant-numeric:tabular-nums}.history{font-size:.83rem;color:var(--muted);padding-top:5px}.field label{display:block;color:var(--muted);font-weight:600;font-size:.85rem;margin-bottom:4px}.field{margin-top:9px}.success{color:var(--green)}.status{min-height:1.25em;font-size:.83rem;color:var(--aqua)}.hidden,[hidden]{display:none!important}.finished{text-decoration:none;color:var(--green)}.nav-spacer{height:18px}.inline-actions{display:flex;gap:8px;flex-wrap:wrap}.inline-actions>*{flex:1}.pb-actions{display:flex;gap:6px;flex-wrap:wrap}.pb-actions button{flex:1}.pb-detail{margin-top:5px}.subheading{margin:5px 0}.wide{width:100%}.calendar .empty{min-height:0}.footer{font-size:.78rem;color:var(--muted);text-align:center;margin-top:20px}.safe{font-size:.8rem;color:var(--muted)}.update{position:sticky;top:8px;z-index:12;margin:0 0 12px}.list-gap{display:grid;gap:7px}
+@media(min-width:750px){.wrap{padding:25px 30px 110px}.session-layout{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);align-items:start}.session-side{position:sticky;top:15px}.date{height:90px}.home-layout{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:start}.pb-layout{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}}@media(max-width:380px){.wrap{padding:12px 10px 95px}.card{padding:13px}.date{height:70px}.date span{font-size:.65rem}.timer-presets{gap:3px}.nav{gap:3px}}
+</style>
 </head>
 <body>
-<div class="app">
-  <header class="topbar">
-    <div>
-      <h1>Swim Power</h1>
-      <div class="subtitle">20 July to 31 August 2026 · Flexible Calendar v3</div>
-    </div>
-    <div class="pill">Saved automatically on this device</div>
-  </header>
-
-  <nav class="tabs">
-    <button class="tab active" data-panel="calendarPanel">Calendar</button>
-    <button class="tab" data-panel="sessionPanel">Session</button>
-    <button class="tab" data-panel="progressPanel">Progress</button>
-    <button class="tab" data-panel="goalsPanel">Goals</button>
-  </nav>
-
-  <section class="stats">
-    <div class="card"><div class="muted">Sessions done</div><div id="sessionsDone" class="stat-value">0</div></div>
-    <div class="card"><div class="muted">Exercises ticked</div><div id="exercisesDone" class="stat-value">0</div></div>
-    <div class="card"><div class="muted">Current session</div><div id="sessionPercent" class="stat-value">0%</div></div>
-    <div class="card"><div class="muted">Programme days</div><div class="stat-value">43</div></div>
-  </section>
-
-  <section id="calendarPanel" class="panel active">
-    <div class="callout"><strong>Flexible schedule:</strong> tap any training day, then choose <strong>Make this my rest day</strong>. The workout automatically moves to the original rest day, so you keep the same number of sessions. Holiday dates stay as recovery days.</div>
-    <div class="section-title">
-      <h2 id="monthTitle">July 2026</h2>
-      <div class="month-nav">
-        <button id="prevMonth" class="secondary">Previous</button>
-        <button id="nextMonth" class="secondary">Next</button>
-      </div>
-    </div>
-    <div class="calendar-head">
-      <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
-    </div>
-    <div id="calendarGrid" class="calendar-grid"></div>
-  </section>
-
-  <section id="sessionPanel" class="panel">
-    <div class="session-grid">
-      <div class="card">
-        <div id="sessionDate" class="muted"></div>
-        <h2 id="sessionTitle"></h2>
-        <p id="sessionPurpose" class="muted"></p>
-        <p><span id="sessionDuration" class="badge"></span> <span id="sessionDifficulty" class="badge"></span></p>
-        <div class="difficulty-row" aria-label="Workout difficulty">
-          <button type="button" class="difficulty-btn" data-difficulty="easy">Easy</button>
-          <button type="button" class="difficulty-btn active" data-difficulty="standard">Standard</button>
-          <button type="button" class="difficulty-btn" data-difficulty="hard">Hard</button>
-        </div>
-
-        <div class="card timer-box" style="margin-top:14px">
-          <div>
-            <h3 style="margin-bottom:4px">Rest timer</h3>
-            <p class="muted" style="margin-bottom:0">Choose a rest time, then start the countdown.</p>
-          </div>
-          <div id="timerDisplay" class="timer-display">00:45</div>
-          <div class="timer-buttons">
-            <button type="button" class="secondary timer-preset" data-seconds="20">20s</button>
-            <button type="button" class="secondary timer-preset" data-seconds="30">30s</button>
-            <button type="button" class="secondary timer-preset" data-seconds="45">45s</button>
-            <button type="button" class="secondary timer-preset" data-seconds="60">60s</button>
-            <button type="button" class="secondary timer-preset" data-seconds="90">90s</button>
-          </div>
-          <div class="timer-controls">
-            <button id="timerStart" type="button" class="primary">Start</button>
-            <button id="timerPause" type="button" class="secondary">Pause</button>
-            <button id="timerReset" type="button" class="secondary">Reset</button>
-          </div>
-          <p id="timerMessage" class="muted" style="margin-bottom:0" aria-live="polite"></p>
-        </div>
-
-        <div class="progress-track"><div id="sessionBar" class="progress-fill"></div></div>
-        <div id="exerciseList"></div>
-        <button id="completeSessionBtn" class="primary" disabled style="margin-top:14px;width:100%">Complete session</button>
-        <button id="swapRestBtn" class="secondary" style="margin-top:10px;width:100%">Make this my rest day</button>
-        <button id="resetWeekBtn" class="secondary" style="margin-top:10px;width:100%">Reset this week to the normal schedule</button>
-        <p id="scheduleMessage" class="muted" style="margin-top:10px"></p>
-      </div>
-      <div class="card">
-        <h3>Today's focus</h3>
-        <p id="sessionTip" class="muted"></p>
-        <h3>Safety</h3>
-        <p class="muted">Stop if you feel sharp pain, dizziness, or unusual shortness of breath. Good technique matters more than forcing extra repetitions.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="progressPanel" class="panel">
-    <div class="record-grid">
-      <div class="card">
-        <h2>Record a new result</h2>
-        <div class="form-grid">
-          <div>
-            <label for="recordType">Test</label>
-            <select id="recordType">
-              <option value="50free">50 m freestyle</option>
-              <option value="100free">100 m freestyle</option>
-              <option value="200free">200 m freestyle</option>
-              <option value="50back">50 m backstroke</option>
-              <option value="100im">100 m IM</option>
-              <option value="200im">200 m IM</option>
-              <option value="50breast">50 m breaststroke</option>
-              <option value="200breast">200 m breaststroke</option>
-              <option value="pushups">Full-depth push-ups</option>
-              <option value="backpackrow">Backpack row weight or reps</option>
-              <option value="pullups">Pull-ups (bonus)</option>
-              <option value="dips">Dips</option>
-              <option value="plank">Maximum plank</option>
-            </select>
-          </div>
-          <div>
-            <label for="recordValue">Result</label>
-            <input id="recordValue" type="text" placeholder="Example: 38.90 or 12 reps">
-          </div>
-        </div>
-        <button id="saveRecordBtn" class="primary" style="margin-top:12px">Save result</button>
-        <p id="recordMessage" class="muted" style="margin-top:10px"></p>
-      </div>
-
-      <div class="card">
-        <h2>Current bests</h2>
-        <div style="overflow-x:auto">
-          <table>
-            <thead><tr><th>Test</th><th>Start</th><th>Latest</th></tr></thead>
-            <tbody id="recordsTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:16px">
-      <div class="section-title" style="margin-top:0">
-        <div>
-          <h2 style="margin-bottom:4px">Personal-best test days</h2>
-          <p class="muted" style="margin-bottom:0">Every two weeks, test the key swim and strength benchmarks.</p>
-        </div>
-        <span id="nextPbTestBadge" class="badge">Next test</span>
-      </div>
-
-      <div class="pb-grid">
-        <div class="pb-card">
-          <strong>Test Day 1</strong>
-          <p class="muted">2 August 2026</p>
-          <p>50 m free, 100 m free, push-ups, dips, plank.</p>
-        </div>
-        <div class="pb-card">
-          <strong>Test Day 2</strong>
-          <p class="muted">16 August 2026</p>
-          <p>Repeat the same tests and compare against your baseline.</p>
-        </div>
-        <div class="pb-card">
-          <strong>Final Test</strong>
-          <p class="muted">30 August 2026</p>
-          <p>Final PB attempt before the programme ends.</p>
-        </div>
-      </div>
-
-      <div style="overflow-x:auto;margin-top:14px">
-        <table>
-          <thead>
-            <tr><th>Test</th><th>Baseline</th><th>Latest</th><th>Goal</th></tr>
-          </thead>
-          <tbody id="pbTable">
-            <tr><td>50 m freestyle</td><td>39.24</td><td id="pb-50free">—</td><td>Under 38.50</td></tr>
-            <tr><td>100 m freestyle</td><td>1:37</td><td id="pb-100free">—</td><td>Under 1:34</td></tr>
-            <tr><td>200 m freestyle</td><td>3:29</td><td id="pb-200free">—</td><td>Under 3:22</td></tr>
-            <tr><td>Full-depth push-ups</td><td>8 shallow</td><td id="pb-pushups">—</td><td>10 clean</td></tr>
-            <tr><td>Dips</td><td>8+</td><td id="pb-dips">—</td><td>15 controlled</td></tr>
-            <tr><td>Maximum plank</td><td>3:40</td><td id="pb-plank">—</td><td>Maintain strong form</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </section>
-
-  <section id="goalsPanel" class="panel">
-    <div class="card">
-      <h2>Swimming goals</h2>
-      <div class="goal-grid">
-        <label class="goal"><input type="checkbox" data-goal="g1"><span><strong>50 m freestyle under 38.50</strong><br><span class="muted">Start: 39.24</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g2"><span><strong>100 m freestyle under 1:34</strong><br><span class="muted">Start: 1:37</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g3"><span><strong>200 m freestyle under 3:22</strong><br><span class="muted">Start: 3:29</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g4"><span><strong>Maintain better freestyle speed</strong><br><span class="muted">Focus on breathing, catch and pacing</span></span></label>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:14px">
-      <h2>Strength goals</h2>
-      <div class="goal-grid">
-        <label class="goal"><input type="checkbox" data-goal="g5"><span><strong>10 clean full-depth push-ups</strong><br><span class="muted">Start: about 8 shallow</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g6"><span><strong>Build powerful swimming arms</strong><br><span class="muted">Improve rows, curls, shoulder control and upper-back strength</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g7"><span><strong>Increase backpack-row strength</strong><br><span class="muted">Add weight or repetitions while keeping perfect form</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g8"><span><strong>15 controlled dips</strong><br><span class="muted">Start: 8+</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g9"><span><strong>1:30 plank feels comfortable</strong><br><span class="muted">Daily hold: 1:20, maximum: 3:40</span></span></label>
-        <label class="goal"><input type="checkbox" data-goal="g10"><span><strong>Bonus: first pull-up</strong><br><span class="muted">Not a main focus—just a milestone if your strength carries over</span></span></label>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:14px">
-      <h2>Baseline swim times</h2>
-      <div style="overflow-x:auto">
-        <table>
-          <tbody>
-            <tr><td>50 m freestyle</td><td>39.24</td></tr>
-            <tr><td>100 m freestyle</td><td>1:37</td></tr>
-            <tr><td>200 m freestyle</td><td>3:29</td></tr>
-            <tr><td>50 m backstroke</td><td>44.66</td></tr>
-            <tr><td>100 m IM</td><td>1:35</td></tr>
-            <tr><td>200 m IM</td><td>3:27</td></tr>
-            <tr><td>50 m breaststroke</td><td>45.36</td></tr>
-            <tr><td>200 m breaststroke</td><td>3:48.59</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
+<div class="wrap">
+<header class="header"><div class="brand"><img src="icon-192.png" alt=""><div><h1>SWIM POWER</h1><span class="muted">Your holiday training plan</span></div></div><span class="version">V5</span></header>
+<div id="update" class="callout update" hidden><div class="row spread"><span>New version ready.</span><button id="reload" class="small">Refresh app</button></div></div>
+<div id="storageWarning" class="callout warn" hidden>Saving isn't available in this browser. Keep the app open, or use your installed Chrome app.</div>
+<div id="seasons" class="segmented" aria-label="Holiday"></div>
+<p class="season-dates muted" id="seasonDates"></p>
+<main id="view" aria-live="polite"></main>
+<p class="footer">Saved on this device · Swim Power V5</p>
 </div>
-
+<nav id="nav" class="nav" aria-label="Main navigation"></nav>
 <script>
-const STORAGE_KEY = "swimStrengthTrackerV2";
-const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-const state = {
-  selectedDate: saved.selectedDate || "2026-07-20",
-  checks: saved.checks || {},
-  completed: saved.completed || {},
-  goals: saved.goals || {},
-  records: saved.records || {},
-  difficulty: saved.difficulty || {},
-  scheduleOverrides: saved.scheduleOverrides || {},
-  month: saved.month ?? 6
+"use strict";
+const $=id=>document.getElementById(id);
+const key="swimStrengthTrackerV2";
+let old={}, storageOK=true;
+try{old=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(e){storageOK=false}
+const HOLIDAYS=[
+{id:"winter",label:"Winter",start:"2026-12-11",end:"2027-01-06"},
+{id:"spring",label:"Spring",start:"2027-03-24",end:"2027-04-13"},
+{id:"summer",label:"Summer",start:"2027-07-07",end:"2027-09-06"}
+];
+const EVENTS=[
+{id:"50free",name:"50m Freestyle",base:"36.33"},
+{id:"100free",name:"100m Freestyle",base:"1:37.63"},
+{id:"200free",name:"200m Freestyle",base:"3:16.68"},
+{id:"50back",name:"50m Backstroke",base:"44.66"},
+{id:"50breast",name:"50m Breaststroke",base:"43.45"},
+{id:"100breast",name:"100m Breaststroke",base:"1:35.98"},
+{id:"200breast",name:"200m Breaststroke",base:"3:32.15"},
+{id:"50fly",name:"50m Butterfly",base:""},
+{id:"100im",name:"100m IM",base:"1:32.10"},
+{id:"200im",name:"200m IM",base:"3:16.09"}
+];
+function dateObj(s){return new Date(s+"T12:00:00Z")}
+function iso(d){return d.toISOString().slice(0,10)}
+function add(s,n){let d=dateObj(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
+function today(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function fmt(s,opt={day:"numeric",month:"short"}){return dateObj(s).toLocaleDateString("en-GB",{...opt,timeZone:"UTC"})}
+function days(h){let a=[];for(let d=h.start;d<=h.end;d=add(d,1))a.push(d);return a}
+function monday(d){return add(d,-((dateObj(d).getUTCDay()+6)%7))}
+function diff(a,b){return Math.round((dateObj(a)-dateObj(b))/86400000)}
+function within(h,d){return d>=h.start&&d<=h.end}
+function firstDate(h){const t=today();return within(h,t)?t:t<h.start?h.start:h.end}
+const initialHoliday=HOLIDAYS.find(h=>within(h,today()))||HOLIDAYS.find(h=>h.start>today())||HOLIDAYS[2];
+const state={season:initialHoliday.id,date:firstDate(initialHoliday),checks:{},levels:{},schedule:{},completed:{},notes:{},history:{},targets:{},corrections:{},...old.v5};
+if(!HOLIDAYS.some(h=>h.id===state.season))state.season=initialHoliday.id;
+let holiday=()=>HOLIDAYS.find(h=>h.id===state.season);
+if(!within(holiday(),state.date))state.date=firstDate(holiday());
+let month=state.date.slice(0,7),tab="Home",notice="",editEvent=null;
+function save(){try{old.v5=state;localStorage.setItem(key,JSON.stringify(old));storageOK=true;$("storageWarning").hidden=true}catch(e){storageOK=false;$("storageWarning").hidden=false}}
+if(!storageOK)$("storageWarning").hidden=false;
+const escape=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+const TRAINING={tech:{name:"Technique & endurance",short:"Swim",kind:"swim",icon:"🏊"},arms:{name:"Arms, shoulders & back",short:"Arms",kind:"gym",icon:"💪"},speed:{name:"Sprint & race pace",short:"Speed",kind:"swim",icon:"🏊"},legs:{name:"Legs & explosive power",short:"Legs",kind:"gym",icon:"🦵"},rest:{name:"Rest & recovery",short:"Rest",kind:"rest",icon:"🌙"},full:{name:"Full body & core",short:"Core",kind:"gym",icon:"🏋️"},endurance:{name:"Endurance & IM",short:"IM",kind:"swim",icon:"🏊"},pb:{name:"Swimming PB test",short:"PB test",kind:"pb",icon:"🏆"}};
+const rotation=["rest","tech","arms","speed","legs","rest","full"];rotation[0]="endurance";
+function pbDates(h){let all=days(h),sundays=all.filter(d=>dateObj(d).getUTCDay()===0&&diff(d,h.start)>=10);return sundays.filter((d,i)=>i%2===0)}
+function baseType(d,h){return pbDates(h).includes(d)?"pb":rotation[dateObj(d).getUTCDay()]}
+function idAt(d){return state.schedule[d]||d}
+function typeAt(d){return baseType(idAt(d),holiday())}
+function infoAt(d){return TRAINING[typeAt(d)]}
+function levelOf(id){return state.levels[id]||"Standard"}
+function countDone(id,tasks){return tasks.filter(x=>state.checks[id]?.[x.id]).length}
+function locked(id){return !!state.completed[id]||Object.values(state.checks[id]||{}).some(Boolean)}
+function setTab(v){tab=v;notice="";render();window.scrollTo({top:0,behavior:"instant"})}
+const glyphs={Home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>',Calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',Session:'<path d="M7 7v10m10-10v10M7 12h10M3 9v6m18-6v6M3 12h4m10 0h4"/>',PBs:'<path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H3v3c0 3 2 4 5 4m8-7h5v3c0 3-2 4-5 4M12 14v6m-5 1h10"/>'};
+function drawNav(){ $("nav").innerHTML=Object.keys(glyphs).map(n=>`<button data-act="tab" data-value="${n}" class="${tab===n?"on":""}" aria-current="${tab===n?"page":"false"}"><svg viewBox="0 0 24 24" aria-hidden="true">${glyphs[n]}</svg>${n}</button>`).join("")}
+function drawSeasons(){ $("seasons").innerHTML=HOLIDAYS.map(h=>`<button data-act="season" data-value="${h.id}" class="${h.id===state.season?"on":""}">${{winter:"❄",spring:"✿",summer:"☀"}[h.id]} ${h.label}</button>`).join("");let h=holiday();$("seasonDates").textContent=fmt(h.start,{day:"numeric",month:"long",year:"numeric"})+" – "+fmt(h.end,{day:"numeric",month:"long",year:"numeric"})}
+const SWIM_GUIDE={
+"Freestyle":"Keep your head steady, breathe out gently underwater, and catch the water before pushing it back.",
+"Backstroke":"Keep your hips near the surface and rotate through your shoulders. Stay aware of the end of the lane.",
+"Breaststroke":"Pull, breathe, kick and glide. Keep the kick comfortable and symmetrical.",
+"Butterfly drill":"Use relaxed single-arm butterfly or short full-stroke sections; keep your rhythm and return to easy freestyle if tired.",
+"Butterfly":"Use a smooth body wave, relaxed recovery and controlled breathing. Stop if your form becomes strained.",
+"IM":"Swim equal quarters in butterfly, backstroke, breaststroke, freestyle order.",
+"Freestyle pull":"Place the pull buoy high between your thighs and keep your legs relaxed. Concentrate on a smooth catch.",
+"Freestyle paddles":"Use small paddles only with coach approval. Swim smoothly, without forcing the pull; remove them if your shoulders feel uncomfortable.",
+"Freestyle kick":"Kick gently on your back or side without equipment. Breathe normally."
 };
-
-const workouts = {
-  pull: {
-    title:"Pull-buoy technique swim",
-    purpose:"Improve your catch, body position and upper-body pulling strength.",
-    duration:"45–55 min",
-    difficulty:"Moderate",
-    tip:"Keep the head still, exhale underwater and focus on a strong early catch.",
-    exercises:[
-      ["Easy warm-up","200 m relaxed freestyle","Pool and goggles","Swim smoothly with a long body line.","100 m easy","Stop if shoulder pain appears."],
-      ["Pull-buoy freestyle","6 × 50 m, 20 sec rest","Pull buoy","Keep the legs quiet and pull with high elbows.","4 × 50 m","Do not force the shoulder."],
-      ["Single-arm drill","4 × 25 m each arm","Pool","Rotate from the hips and complete each stroke.","Use fins or shorten the distance","Keep the neck relaxed."],
-      ["Steady freestyle","4 × 100 m controlled","Pool","Hold your stroke length when tired.","4 × 75 m","Do not sprint the first repeat."]
-    ]
-  },
-  upper: {
-    title:"Swim Power",
-    purpose:"Build stronger arms, shoulders, upper back and core for faster swimming. A future pull-up is a bonus, not the main focus.",
-    duration:"35–45 min",
-    difficulty:"Moderate",
-    tip:"Use smooth, controlled repetitions. Increase backpack weight gradually only when your technique stays strong.",
-    exercises:[
-      ["Full-depth push-ups","3 sets of 4–6","Floor or bench","Keep your body straight and lower your chest close to the floor.","Incline push-ups","Stop before the repetitions become shallow."],
-      ["Backpack rows","3 sets of 8–12 each arm","Backpack with books or weights","Support one hand on a bench or chair, pull the backpack toward your hip, and squeeze your shoulder blade.","Use a lighter backpack","Keep your back flat and do not twist."],
-      ["Reverse snow angels","3 sets of 8–12","Floor or mat","Lie face down and sweep straight arms slowly from overhead toward your hips.","Use a smaller arm range","Keep your neck relaxed."],
-      ["Prone Y-T-W raises","2–3 rounds of 6 each position","Floor or mat","Lift your arms into Y, T and W shapes while gently squeezing your shoulder blades.","Do the movement without lifting very high","Do not shrug your shoulders."],
-      ["Backpack biceps curls","3 sets of 8–12","Backpack or dumbbells","Keep elbows close to your sides and curl without swinging.","Use less weight","Move slowly and keep wrists straight."],
-      ["Shoulder external rotations","3 sets of 10–15 each side","Light resistance band or very light weight","Keep your elbow tucked and rotate your forearm outward under control.","Use no weight","Use very light resistance and stop if the shoulder pinches."],
-      ["Hollow hold","4 × 15–25 sec","Mat","Press your lower back into the floor and keep your ribs tucked.","Bend your knees","Stop if your lower back lifts."],
-      ["Dead bugs","3 × 8 each side","Mat","Move the opposite arm and leg slowly while keeping your trunk still.","Move only your legs","Keep the lower back gently pressed down."]
-    ]
-  },
-  speed: {
-    title:"Speed swim",
-    purpose:"Increase freestyle speed without losing technique.",
-    duration:"40–50 min",
-    difficulty:"Hard",
-    tip:"Fast swimming should still look controlled. Take more rest if your technique collapses.",
-    exercises:[
-      ["Warm-up","300 m easy mixed swim","Pool","Gradually raise your effort.","200 m","Stay relaxed."],
-      ["25 m sprints","8 × 25 m fast, 30 sec rest","Pool","Push off strongly and keep a quick catch.","6 reps","Only sprint with good form."],
-      ["50 m pace work","6 × 50 m strong, 45 sec rest","Pool","Keep the first and second half even.","4 reps","Take extra rest if needed."],
-      ["Cool-down","200 m easy","Pool","Slow the stroke and relax.","100 m","Finish loose."]
-    ]
-  },
-  core: {
-    title:"Core stability",
-    purpose:"Improve body position and reduce drag.",
-    duration:"25–35 min",
-    difficulty:"Moderate",
-    tip:"A stable body line matters more than holding one maximum plank every day.",
-    exercises:[
-      ["Front plank","1 × 1:20","Mat","Keep ribs tucked and body straight.","45–60 sec","Do not max out daily."],
-      ["Side plank","3 × 25 sec each side","Mat","Stack shoulders and hips.","Bottom knee down","Stop if the shoulder hurts."],
-      ["Dead bugs","3 × 8 each side","Mat","Keep your lower back gently pressed down.","Move legs only","Stay slow."],
-      ["Hollow hold","4 × 15–20 sec","Mat","Keep lower back touching the floor.","Bend knees","Stop if lower back lifts."]
-    ]
-  },
-  endurance: {
-    title:"Endurance swim",
-    purpose:"Hold efficient freestyle over longer distances.",
-    duration:"50–65 min",
-    difficulty:"Moderate",
-    tip:"Start controlled, stay steady, then finish stronger.",
-    exercises:[
-      ["Warm-up","300 m easy freestyle and backstroke","Pool","Relax shoulders and breathing.","200 m","Keep it easy."],
-      ["Main set","3 × 300 m freestyle, 45 sec rest","Pool","First 100 controlled, middle steady, last stronger.","3 × 200 m","Do not sprint early."],
-      ["Technique finish","4 × 50 m smooth freestyle","Pool","Focus on long strokes and a quiet head.","2 × 50 m","Finish with good form."]
-    ]
-  },
-  recovery: {
-    title:"Recovery day",
-    purpose:"Recover while staying gently active.",
-    duration:"15–30 min",
-    difficulty:"Easy",
-    tip:"Recovery should make you feel better, not more tired.",
-    exercises:[
-      ["Easy movement","Walk, stretch or swim gently","Optional","Keep effort conversational.","Complete rest","No hard work needed."],
-      ["Shoulder mobility","5–8 minutes","Optional band","Use slow arm circles and gentle movements.","Unweighted circles","Never force pain."]
-    ]
-  },
-  holiday: {
-    title:"Holiday recovery",
-    purpose:"Enjoy your holiday without needing to catch up.",
-    duration:"Optional",
-    difficulty:"Easy",
-    tip:"An easy swim, walk or complete rest is all fine.",
-    exercises:[
-      ["Optional activity","Easy swim, walk or rest","None","Choose something light and enjoyable.","Rest completely","No hard training needed."]
-    ]
-  }
+function swim(id,stage,stroke,n,m,rest,pace,gear="None",extra=""){return {id,name:stage+" · "+stroke,summary:`${n===1?m+"m":n+" × "+m+"m"} · ${n*m/25} lengths total · ${pace} · ${rest?rest+"s rest after each repeat":"continuous easy"}`,meters:n*m,gear,muscles:"Swimming technique, coordination and conditioning",steps:extra||SWIM_GUIDE[stroke]||"Swim with a relaxed, controlled technique.",alt:"Shorten the set or swim easy freestyle if tired.",rest}}
+function buildSwim(type,w,level,id){
+const hard=level==="Hard",easy=level==="Easy",v=w%3;
+let out=[],i=0;const s=(stage,stroke,n,m,rest,pace,gear="None",extra="")=>out.push(swim("s"+i++,stage,stroke,n,m,rest,pace,gear,extra));
+const warm=(order)=>{for(let [stroke,m] of order)s("Warm-up",stroke,1,m,0,"Easy");};
+const warmups=[
+[["Freestyle",100],["Backstroke",100],["Breaststroke",100],["Butterfly drill",50],["Freestyle",50]],
+[["Backstroke",100],["Freestyle",100],["Breaststroke",50],["Butterfly drill",50],["Freestyle",100]],
+[["Freestyle",150],["Breaststroke",100],["Backstroke",100],["Butterfly drill",50]]
+];
+warm(warmups[v]);
+if(type==="tech"){
+s("Technique","Freestyle pull",easy?3:4,50,20,"Smooth","Pull buoy");
+s("Technique","Freestyle paddles",2,50,25,"Easy, controlled","Small hand paddles (optional)");
+s("Distance","Freestyle",easy?3:hard?5:4,100,20,"Steady");
+s("Technique","Backstroke",2,50,15,"Smooth");
+s("Technique",v===1?"Breaststroke":"Butterfly drill",2,50,20,"Smooth");
+s("Build","Freestyle",easy?2:hard?6:4,50,25,"Build to strong");
+}else if(type==="speed"){
+s("Build","Freestyle",4,50,20,"Easy to strong");
+s("Speed","Freestyle",easy?4:hard?8:6,25,40,"Fast, good form");
+s("Speed",v===0?"Backstroke":v===1?"Breaststroke":"Butterfly",4,25,35,"Fast but controlled");
+s("Race pace","Freestyle",easy?4:hard?8:6,50,30,"Strong, repeatable 100m pace");
+s("Recovery","Backstroke",2,50,15,"Easy");
+s("Pace","Freestyle",2,100,25,"Steady; even splits");
+}else if(type==="endurance"){
+s("Pull","Freestyle pull",easy?2:4,50,20,"Steady","Pull buoy");
+s("Endurance","Freestyle",easy?3:hard?5:4,100,20,"Steady, even pace");
+s("IM","IM",easy?2:hard?4:3,100,25,"Moderate","None","25m butterfly, 25m backstroke, 25m breaststroke, 25m freestyle each repeat.");
+s("Kicking","Freestyle kick",4,25,20,"Moderate");
+s("Finish",v===0?"Breaststroke":v===1?"Backstroke":"Freestyle",2,50,20,"Strong, controlled");
+}else {
+const events=pbEvents(id);
+s("Build","Freestyle",4,50,20,"Gradually faster");
+for(const e of events){let event=EVENTS.find(x=>x.id===e);let d=Number(e.match(/^\d+/)[0]);let stroke=event.name.split(" ").at(-1);s("Timed test",stroke,1,d,180,"Fast, controlled; coach/timer","None","Record this time in PBs. Take 3–5 minutes or more of easy recovery before another timed effort; skip a test if tired.");s("Easy recovery","Freestyle",1,100,30,"Easy")}
+s("Technique","Freestyle pull",4,50,20,"Easy","Pull buoy");
+}
+s("Cool-down","Backstroke",1,100,0,"Easy");s("Cool-down","Freestyle",1,100,0,"Easy");
+return out;
+}
+function pbEvents(id){const h=HOLIDAYS.find(x=>within(x,id));const dates=pbDates(h);const n=dates.indexOf(id);const groups=h.id==="winter"?[["50free","100free"],["200free","50back"]]:h.id==="spring"?[["50breast","100im"],["100breast","50fly"]]:[["50free","50fly"],["100free","100breast"],["200free","200im"],["50back","200breast"]];return groups[n%groups.length]||groups[0]}
+const G={
+warm:["Dynamic warm-up","5–7 min","Easy bike or treadmill, mat","Whole body","Start gently, then arm circles, bodyweight squats and shoulder wall slides.","Gentle walk"],
+cool:["Cool-down","4–5 min","Mat","Recovery","Walk slowly and use gentle comfortable stretches.","Easy walk"],
+lat:["Lat pulldown","8–12 reps","Lat pulldown machine","Lats, biceps, upper back","Adjust the thigh pad. Pull the bar toward your upper chest without leaning far back. Return slowly.","Light band pulldown"],
+row:["Seated row","10–12 reps","Seated row machine or cable","Lats, upper back, biceps","Sit tall, pull handles toward ribs, and return slowly without leaning back.","Supported light dumbbell row"],
+curl:["Dumbbell biceps curls","10–12 reps","Dumbbells","Biceps, forearms","Stand tall, elbows at your sides, curl weights up and lower under control.","Light dumbbells or cable curls"],
+tri:["Cable triceps pushdowns","10–12 reps","Cable machine, rope or bar","Triceps","Keep elbows close to ribs and straighten your arms smoothly. Return with control.","Wall or incline push-ups"],
+face:["Face pulls","12 reps","Cable machine, rope","Rear shoulders, upper back","Set cable at face height and gently pull toward your face with your elbows out. Keep ribs down.","Unweighted prone Y-T raises"],
+rot:["Cable external rotations","10–12 each side","Very light cable or resistance band","Rotator cuff and shoulder stability","Keep elbow bent 90 degrees and tucked by your side. Rotate forearm out slowly; do not twist your body.","Light band or unweighted rotation"],
+press:["Dumbbell shoulder press","8–10 reps","Light dumbbells, bench","Shoulders, triceps","Sit or stand tall with light weights near shoulders. Press only through a comfortable range, slowly lower.","Wall slides; skip if shoulders are sore"],
+push:["Full-depth push-ups","4–8 reps","Mat or bench","Chest, triceps, core","Keep body straight, lower your chest, press up. Stop before reps become shallow.","Incline push-ups"],
+wall:["Serratus wall slides","8–10 reps","Wall","Shoulder blade control","Put forearms on wall and slide up gently without shrugging, then lower.","Shorter range"],
+straight:["Straight-arm pulldown","10–12 reps","Cable machine with bar","Lats, shoulder control","Hold bar with soft elbows, hinge slightly, sweep bar down toward hips and return slowly.","Light band pulldown"],
+box:["Low box jumps","5 reps","Stable low plyometric box (gym approved)","Legs, starts and turns","With supervision, jump onto a low stable box, land softly with knees aligned, stand tall, step down. Reset fully each rep.","Fast controlled bodyweight squat"],
+leg:["Leg press","10–12 reps","Leg press machine","Quads, glutes","Adjust seat with instructor. Bend knees comfortably then press smoothly without locking knees.","Bodyweight squats"],
+ham:["Hamstring curls","10–12 reps","Seated or lying leg curl machine","Hamstrings","Align knee joint with machine pivot. Curl smoothly and return slowly.","Glute bridges"],
+squat:["Goblet squats","8–10 reps","Light dumbbell or bodyweight","Quads, glutes, trunk","Hold light weight at chest, sit between hips, keep knees in line with toes, stand smoothly.","Bodyweight squat"],
+calf:["Calf raises","12–15 reps","Calf machine or floor","Calves, push-off strength","Rise on toes, pause and lower slowly. Hold stable support.","Bodyweight calf raises"],
+bridge:["Glute bridges","10–12 reps","Mat","Glutes, hamstrings","Lie on back knees bent, lift hips gently, lower without arching your back.","Shorter comfortable range"],
+step:["Step-ups","8 each side","Stable low step","Quads, glutes","Place whole foot on step and stand tall without pushing off hard from the back foot. Step down slowly.","Lower step"],
+slam:["Slam ball","6 reps","Gym-approved soft non-bouncing slam ball","Core and whole-body power","Use a light ball and clear space. With instructor guidance, lift comfortably and throw it down in front, then squat to pick it up. Reset between reps.","Controlled squat to reach"],
+plank:["Front plank","30–45s","Mat","Core and trunk stability","Forearms down, keep body straight and ribs tucked, breathe normally. Finish before form breaks.","Knees down or shorter hold"],
+side:["Side plank","20–30s each side","Mat","Obliques and trunk stability","Elbow below shoulder, lift hips and keep body aligned. Breathe.","Bend lower knee"],
+dead:["Dead bugs","8 each side","Mat","Deep core","On back, knees above hips, lower opposite arm and leg slowly without arching your back.","Move legs only"],
+pallof:["Pallof press","8–10 each side","Light resistance cable","Anti-rotation core","Stand sideways to cable, hold handle at chest, press straight ahead without turning, return.","Light band"],
+ytw:["Prone Y-T-W raises","5 each shape","Mat","Upper back and shoulder control","Lie face down with neck relaxed; lift arms slightly into Y, T and W positions. Pause gently, then lower.","Smaller range, no weights"]
 };
-
-const rotation = ["pull","upper","speed","core","recovery","upper","endurance"];
-const startDate = new Date("2026-07-20T12:00:00");
-const endDate = new Date("2026-08-31T12:00:00");
-const holidays = new Set(["2026-07-27","2026-07-28","2026-07-29","2026-07-30"]);
-const pbTestDates = new Set(["2026-08-02","2026-08-16","2026-08-30"]);
-
-const baseline = {
-  "50free":["50 m freestyle","39.24"],
-  "100free":["100 m freestyle","1:37"],
-  "200free":["200 m freestyle","3:29"],
-  "50back":["50 m backstroke","44.66"],
-  "100im":["100 m IM","1:35"],
-  "200im":["200 m IM","3:27"],
-  "50breast":["50 m breaststroke","45.36"],
-  "200breast":["200 m breaststroke","3:48.59"],
-  "pushups":["Full-depth push-ups","8 shallow"],
-  "backpackrow":["Backpack row","Not tested"],
-  "pullups":["Pull-ups (bonus)","0"],
-  "dips":["Dips","8+"],
-  "plank":["Maximum plank","3:40"]
-};
-
-function save(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function buildGym(type,w,level){const v=w%3;const main=type==="arms"?["lat","row","curl","tri",v===1?"press":"face","rot","plank"]:type==="legs"?["box","leg","ham",v===1?"step":"squat","calf","bridge"]:["slam",v===1?"wall":"step",v===2?"ytw":"straight", "push","plank",v===1?"pallof":"side","dead"];
+return ["warm",...main,"cool"].map((id,i)=>{let [name,amount,gear,muscles,steps,alt]=G[id];let special=["warm","cool"].includes(id),power=["box","slam"].includes(id),sets=special?0:level==="Easy"?1:level==="Hard"&&i<3&&!power?3:2;let rest=special?0:power?75:60;return {id:"g-"+id,name,summary:special?amount:sets+" × "+amount+" · "+rest+"s rest",gear,muscles,steps,alt,rest,log:!special&&!["plank","side","dead","wall","ytw","box"].includes(id)}});
 }
-
-function iso(date){
-  return date.toISOString().slice(0,10);
-}
-
-function normalWorkoutTypeFor(date){
-  const key = iso(date);
-  if(holidays.has(key)) return "holiday";
-  const diff = Math.round((date - startDate)/86400000);
-  return rotation[((diff % 7)+7)%7];
-}
-
-function workoutTypeFor(date){
-  const key = iso(date);
-  if(holidays.has(key)) return "holiday";
-  return state.scheduleOverrides[key] || normalWorkoutTypeFor(date);
-}
-
-function mondayOfWeek(date){
-  const d=new Date(date);
-  const day=(d.getDay()+6)%7;
-  d.setDate(d.getDate()-day);
-  d.setHours(12,0,0,0);
-  return d;
-}
-
-function datesInWeek(date){
-  const monday=mondayOfWeek(date);
-  return Array.from({length:7},(_,i)=>{
-    const d=new Date(monday);
-    d.setDate(monday.getDate()+i);
-    return d;
-  }).filter(d=>d>=startDate && d<=endDate);
-}
-
-function swapSelectedDayWithRest(){
-  const selected=new Date(state.selectedDate+"T12:00:00");
-  const selectedKey=iso(selected);
-  const message=document.getElementById("scheduleMessage");
-  if(holidays.has(selectedKey)){
-    message.textContent="Holiday recovery days cannot be moved.";
-    return;
-  }
-  const selectedType=workoutTypeFor(selected);
-  if(selectedType==="recovery"){
-    message.textContent="This is already your rest day for this week.";
-    return;
-  }
-  const week=datesInWeek(selected);
-  const restDate=week.find(d=>workoutTypeFor(d)==="recovery" && !holidays.has(iso(d)));
-  if(!restDate){
-    message.textContent="I could not find a movable rest day in this week.";
-    return;
-  }
-  const restKey=iso(restDate);
-  state.scheduleOverrides[selectedKey]="recovery";
-  state.scheduleOverrides[restKey]=selectedType;
-  delete state.checks[selectedKey];
-  delete state.checks[restKey];
-  delete state.completed[selectedKey];
-  delete state.completed[restKey];
-  save();
-  
-let timerSelected = 45;
-let timerRemaining = 45;
-let timerInterval = null;
-
-function formatTimer(seconds){
-  const mins = Math.floor(seconds/60);
-  const secs = seconds%60;
-  return String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
-}
-
-function updateTimerDisplay(){
-  document.getElementById("timerDisplay").textContent = formatTimer(timerRemaining);
-}
-
-document.querySelectorAll(".timer-preset").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    clearInterval(timerInterval);
-    timerInterval = null;
-    timerSelected = Number(btn.dataset.seconds);
-    timerRemaining = timerSelected;
-    document.getElementById("timerMessage").textContent = "";
-    updateTimerDisplay();
-  });
+function plan(d){let id=idAt(d),type=typeAt(d),h=holiday(),w=Math.max(0,Math.floor(diff(id,h.start)/7)),level=levelOf(id);let tasks=type==="rest"?[]:type==="pb"||TRAINING[type].kind==="swim"?buildSwim(type,w,level,id):buildGym(type,w,level);return {id,type,info:TRAINING[type],tasks,meters:tasks.reduce((a,b)=>a+(b.meters||0),0),level}}
+function percent(p){return p.tasks.length?Math.round(100*countDone(p.id,p.tasks)/p.tasks.length):0}
+function formatTime(n){if(!Number.isFinite(n))return "—";let cent=Math.round(n*100),m=Math.floor(cent/6000),s=(cent%6000)/100;return m?m+":"+s.toFixed(2).padStart(5,"0"):s.toFixed(2)}
+function parseTime(t){let s=String(t||"").trim();if(!/^(?:\d+:)?\d+(?:\.\d{1,2})?$/.test(s))return null;let a=s.split(":").map(Number);if(a.length===2&&a[1]>=60)return null;let n=a.length===2?a[0]*60+a[1]:a[0];return n>0&&n<3600?n:null}
+function best(e){let base=state.corrections[e.id]!==undefined?state.corrections[e.id]:e.base;let vals=[parseTime(base),...(state.history[e.id]||[]).map(x=>parseTime(x.time))].filter(x=>x!==null);return vals.length?Math.min(...vals):null}
+function bestText(e){let t=best(e);return t===null?"—":formatTime(t)}
+function home(){let h=holiday(),d=firstDate(h),p=plan(d),all=days(h).filter(x=>typeAt(x)!=="rest"),done=all.filter(x=>state.completed[idAt(x)]).length;let week=days(h).filter(x=>monday(x)===monday(d));let next=days(h).find(x=>x>=today()&&typeAt(x)==="pb");let pct=all.length?Math.round(done/all.length*100):0;
+return `<div class="stack"><div class="home-layout"><div class="stack"><div class="card hero"><div class="kicker">${d===today()?"Today's session":fmt(d,{weekday:"long",day:"numeric",month:"short"})}</div><div class="waver">${p.info.icon}</div><h2>${p.info.name}</h2><p class="muted">${p.type==="rest"?"Take a break and recover":(p.meters?p.meters.toLocaleString()+"m planned · ":"")+"40-minute target"}</p><div class="bar"><span style="width:${percent(p)}%"></span></div><small>${p.type==="rest"?"No training required":percent(p)+"% checked off"}</small><button class="primary" data-act="date" data-value="${d}">View session</button></div><div class="twocol"><div class="card metric"><small>Holiday workouts</small><strong>${done}/${all.length}</strong><div class="bar"><span style="width:${pct}%"></span></div></div><div class="card metric"><small>50m freestyle PB</small><strong>${bestText(EVENTS[0])}</strong><small>seconds</small></div></div><div class="card"><small>Next PB test</small><h3>${next?fmt(next,{weekday:"long",day:"numeric",month:"long"}):"No upcoming tests"}</h3>${next?`<button class="small" data-act="date" data-value="${next}" style="margin-top:8px">View test session</button>`:""}</div></div><div class="stack"><div class="row spread"><h3>This training week</h3><button data-act="tab" data-value="Calendar" class="small ghost">Calendar</button></div>${week.map(x=>{let inf=infoAt(x);return `<button class="plan-row" data-act="date" data-value="${x}"><span class="symbol">${inf.icon}</span><span class="desc"><strong>${inf.name}</strong><small>${fmt(x,{weekday:"short",day:"numeric",month:"short"})} · ${inf.kind==="rest"?"Rest":state.completed[idAt(x)]?"Completed":"40 min"}</small></span><span class="arrow">›</span></button>`}).join("")}</div></div></div>`}
+function calendar(){let h=holiday(),start=month+"-01",d=dateObj(start),first=monday(start),monthN=d.getUTCMonth();let next=new Date(d);next.setUTCMonth(monthN+1);let end=add(iso(next),-1),last=add(monday(end),6),cells=[];for(let x=first;x<=last;x=add(x,1)){if(x.slice(0,7)!==month){cells.push('<div class="empty"></div>');continue}if(!within(h,x)){cells.push(`<div class="date outside"><b>${Number(x.slice(-2))}</b></div>`);continue}let p=plan(x),done=state.completed[p.id];cells.push(`<button data-act="date" data-value="${x}" aria-label="${fmt(x,{weekday:"long",day:"numeric",month:"long"})}: ${p.info.name}" class="date ${p.info.kind} ${done?"completed":""} ${x===state.date?"selected":""} ${x===today()?"today":""}"><b>${Number(x.slice(-2))}</b><span>${done?"✓ ":""}${p.info.short}</span></button>`)}
+return `<div class="stack"><h2>${h.label} calendar</h2><div class="card stack"><div class="row spread"><button class="small" data-act="month" data-value="-1" ${month<=h.start.slice(0,7)?"disabled":""}>‹</button><h3>${fmt(start,{month:"long",year:"numeric"})}</h3><button class="small" data-act="month" data-value="1" ${month>=h.end.slice(0,7)?"disabled":""}>›</button></div><div class="calendar">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<span class="weekday">${x}</span>`).join("")}${cells.join("")}</div><div class="calendar-tip"><span><i class="dot"></i>Swim</span><span><i class="dot" style="background:#8790ca"></i>Gym</span><span><i class="dot" style="background:#7eab98"></i>Rest</span><span><i class="dot" style="background:#d6b96d"></i>PB test</span></div></div><p class="muted">Tap a date for the full workout, then tick each set as you finish. To change a rest day, open that session.</p></div>`}
+function swapPanel(p){let h=holiday(),d=state.date;if(p.type==="rest"||locked(p.id))return "";let candidates=days(h).filter(x=>x!==d&&x>=today()&&typeAt(x)==="rest"&&!locked(idAt(x))).sort((a,b)=>Math.abs(diff(a,d))-Math.abs(diff(b,d)));if(d<today())return "";if(!candidates.length)return "";return `<div class="card stack"><h3>Change rest day</h3><p class="muted">Make this a rest day and move this whole session to an unused rest day. No extra workout is added.</p><select id="swapDate" aria-label="Choose rest date">${candidates.map(x=>`<option value="${x}">${fmt(x,{weekday:"short",day:"numeric",month:"short"})}</option>`).join("")}</select><button data-act="swap" class="wide">Make this my rest day</button><small>Keep recovery between demanding workouts; don't double up.</small></div>`}
+function timerHTML(){return `<div class="card stack"><div><h3>Rest timer</h3><p class="muted">Choose a time between sets.</p></div><div id="timerDisplay" class="timer-display">${clock(timerRemaining())}</div><div class="timer-presets">${[20,30,45,60,90].map(n=>`<button data-act="preset" data-value="${n}" class="${timerPreset===n?"on":""}">${n}s</button>`).join("")}</div><div class="timer-actions"><button class="primary" data-act="timerStart">Start</button><button data-act="timerPause">Pause</button><button data-act="timerReset">Reset</button></div><p id="timerMessage" class="status" role="status">${timerEnd?"Resting…":timerMsg}</p></div>`}
+function session(){let p=plan(state.date),d=state.date,complete=!!state.completed[p.id],pc=percent(p),gear=[...new Set(p.tasks.filter(t=>/pull buoy|paddles/i.test(t.gear)).map(t=>t.gear))];let hasDiff=!["rest","pb"].includes(p.type);
+return `<div class="stack"><div class="session-head"><div class="row spread"><p class="kicker">${fmt(d,{weekday:"long",day:"numeric",month:"long"})}</p><button class="small ghost" data-act="tab" data-value="Calendar">Calendar</button></div><h2>${p.info.icon} ${p.info.name}</h2><div class="row"><span class="pill">${p.type==="rest"?"Recovery":"40-minute target"}</span>${p.meters?`<span class="pill">${p.meters.toLocaleString()}m · ${p.meters/25} lengths</span>`:""}${complete?'<span class="pill success">✓ Completed</span>':""}</div></div><p class="status" id="sessionNotice">${escape(notice)}</p>${p.type==="rest"?`<div class="card stack"><h3>Enjoy your rest day.</h3><p class="muted">No workout required. A gentle walk or light mobility is optional.</p><button data-act="tab" data-value="Calendar">Back to calendar</button></div>`:`<div class="session-layout"><div class="stack">${hasDiff?`<div class="segmented" aria-label="Workout difficulty">${["Easy","Standard","Hard"].map(l=>`<button data-act="level" data-value="${l}" class="${l===p.level?"on":""}" ${locked(p.id)?"disabled":""}>${l}</button>`).join("")}</div>`:""}${gear.length?`<div class="callout"><b>Equipment:</b> ${escape(gear.join(" · "))}. No fins or kickboard.</div>`:""}${p.type==="pb"?'<div class="callout">Record the timed events in PBs. Use the same pool length and start as your previous tests. Swim with supervision and stop timed efforts if tired.</div>':""}<div class="card"><div class="row spread"><h3>Session checklist</h3><span id="count" class="muted">${countDone(p.id,p.tasks)}/${p.tasks.length} complete</span></div><div class="bar"><span id="sessionBar" style="width:${pc}%"></span></div><small id="percent">${pc}%</small></div>${p.tasks.map(t=>`<article class="exercise ${state.checks[p.id]?.[t.id]?"checked":""}"><div class="task"><input type="checkbox" data-task="${t.id}" aria-label="Mark ${escape(t.name)} complete" ${state.checks[p.id]?.[t.id]?"checked":""}><details><summary><span><strong>${escape(t.name)}</strong><small>${escape(t.summary)}</small></span></summary><div class="instructions"><p><b>Equipment:</b> ${escape(t.gear)}</p><p><b>Muscles / benefit:</b> ${escape(t.muscles)}</p><p><b>How to do it:</b> ${escape(t.steps)}</p><p><b>Easier option:</b> ${escape(t.alt)}</p>${t.rest?`<button class="small" data-act="preset" data-value="${Math.min(180,t.rest)}">Set rest timer: ${t.rest}s</button>`:""}${t.log?`<label>Weight used (optional)<input data-log="${t.id}" placeholder="e.g. 5kg" value="${escape(state.notes[p.id]?.[t.id]||"")}"></label>`:""}</div></details></div></article>`).join("")}<button id="completeBtn" class="primary wide" data-act="complete" ${pc!==100||complete?"disabled":""}>${complete?"✓ Session completed":"Complete session"}</button>${p.type==="pb"?'<button class="wide" data-act="tab" data-value="PBs">Record swimming times</button>':""}<p class="safe">Aim for 40 minutes. If time runs short, skip remaining main-set reps and leave time for an easy cool-down. No need to train to failure.</p></div><aside class="session-side stack">${timerHTML()}${swapPanel(p)}<div class="callout"><b>Training note:</b> ${p.info.kind==="gym"?"Use age-approved equipment with an instructor, light enough to keep good technique and a few reps in reserve. Build gradually; stop if you feel pain.":"Use normal breathing and swim in a supervised pool. Never force paddles or continue through shoulder pain. Take extra recovery if needed."}</div></aside></div>`}</div>`}
+function pbs(){let e=EVENTS.find(x=>x.id===editEvent)||EVENTS[0];let b=best(e);let past=state.history[e.id]||[],base=state.corrections[e.id]??e.base;let start=parseTime(base);let improvement=start!==null&&b!==null?start-b:null;return `<div class="stack"><div class="row spread"><h2>Swimming personal bests</h2><span class="pill">10 events</span></div><p class="muted">Times in seconds or minutes:seconds. No gym PBs. Record any new race or test result, even if it isn't a PB.</p><div class="pb-layout"><div class="card">${EVENTS.map(x=>{let v=best(x),goal=parseTime(state.targets[x.id]);return `<div class="pb-row"><div><strong>${x.name}</strong><p class="muted">${goal!==null?"Goal: "+formatTime(goal)+(v!==null&&v<=goal?" ✓":""):(v===null?"First time not recorded":"Personal best")}</p></div><button class="ghost" data-act="event" data-value="${x.id}" aria-label="Edit ${x.name}"><span class="time">${bestText(x)}</span></button></div>`}).join("")}</div><div class="stack"><div class="card stack"><h3>Log a result</h3><div class="field"><label for="eventSelect">Event</label><select id="eventSelect">${EVENTS.map(x=>`<option value="${x.id}" ${x.id===e.id?"selected":""}>${x.name}</option>`).join("")}</select></div><div class="field"><label for="resultTime">Time (e.g. 36.33 or 1:37.63)</label><input id="resultTime" inputmode="text" placeholder="Enter time"></div><div class="field"><label for="resultDate">Date</label><input id="resultDate" type="date" value="${today()}"></div><button data-act="log" class="primary">Save result</button><p class="status" role="status">${escape(notice)}</p><div class="callout">${b===null?"No recorded time yet.":"Current PB: "+formatTime(b)}${improvement!==null&&improvement>0?" · "+improvement.toFixed(2)+"s faster than your starting time.":""}</div><details><summary>Set a target or correct a starting PB</summary><div class="field"><label for="targetTime">Target time</label><input id="targetTime" value="${escape(state.targets[e.id]||"")}" placeholder="Leave blank for no target"></div><button class="wide small" data-act="target">Save target</button><div class="field"><label for="baselineTime">Starting PB (blank if unknown)</label><input id="baselineTime" value="${escape(base)}"></div><button class="wide small" data-act="baseline">Save correction</button></details></div><div class="card"><h3>Result history · ${e.name}</h3>${past.length?past.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at).map(r=>`<div class="row spread history"><span>${fmt(r.date,{day:"numeric",month:"short",year:"numeric"})}</span><strong>${escape(r.time)}</strong><button class="small ghost" data-act="deleteResult" data-value="${r.at}">Remove</button></div>`).join(""):"<p class='muted'>Your new results will appear here.</p>"}</div><div class="card stack"><h3>Test days</h3>${HOLIDAYS.map(h=>{let ds=days(h).filter(d=>baseType(state.schedule[d]||d,h)==="pb");return `<div><strong>${h.label}</strong><p class="muted">${ds.length?ds.map(d=>fmt(d)).join(" · "):"No tests"}</p></div>`}).join("")}<small>Tests replace a swim session, not an extra workout. Log other race results whenever you swim them.</small></div></div></div></div>`}
+let timerPreset=45,timerLeft=45,timerEnd=0,timerMsg="";
+function timerRemaining(){return timerEnd?Math.max(0,Math.ceil((timerEnd-Date.now())/1000)):timerLeft}
+function clock(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
+function tick(){let r=timerRemaining();if(timerEnd&&r<=0){timerEnd=0;timerLeft=0;timerMsg="Rest finished — ready for the next set.";try{navigator.vibrate?.([120,80,120])}catch(e){}}if($("timerDisplay"))$("timerDisplay").textContent=clock(timerRemaining());if($("timerMessage"))$("timerMessage").textContent=timerEnd?"Resting…":timerMsg}
+setInterval(tick,200);
+function updateChecklist(){let p=plan(state.date),n=countDone(p.id,p.tasks),pc=percent(p);if(pc<100)delete state.completed[p.id];if($("count"))$("count").textContent=n+"/"+p.tasks.length+" complete";if($("sessionBar"))$("sessionBar").style.width=pc+"%";if($("percent"))$("percent").textContent=pc+"%";if($("completeBtn")){$("completeBtn").disabled=pc!==100||!!state.completed[p.id];$("completeBtn").textContent=state.completed[p.id]?"✓ Session completed":"Complete session"}save()}
+function render(){drawSeasons();drawNav();$("view").innerHTML=tab==="Home"?home():tab==="Calendar"?calendar():tab==="Session"?session():pbs();tick()}
+document.addEventListener("change",ev=>{
+let t=ev.target;
+if(t.matches("[data-task]")){let p=plan(state.date);(state.checks[p.id]??={})[t.dataset.task]=t.checked;t.closest(".exercise").classList.toggle("checked",t.checked);updateChecklist();if(!t.checked){let badge=document.querySelector(".session-head .success");if(badge)badge.remove()}return}
+if(t.matches("[data-log]")){let p=plan(state.date);(state.notes[p.id]??={})[t.dataset.log]=t.value;save();return}
+if(t.id==="eventSelect"){editEvent=t.value;notice="";render();return}
 });
-
-document.getElementById("timerStart").addEventListener("click",()=>{
-  if(timerInterval) return;
-  if(timerRemaining <= 0) timerRemaining = timerSelected;
-  document.getElementById("timerMessage").textContent = "Resting…";
-  timerInterval = setInterval(()=>{
-    timerRemaining--;
-    updateTimerDisplay();
-    if(timerRemaining <= 0){
-      clearInterval(timerInterval);
-      timerInterval = null;
-      document.getElementById("timerMessage").textContent = "Rest finished — ready for the next set.";
-      if(navigator.vibrate) navigator.vibrate([150,100,150]);
-    }
-  },1000);
+document.addEventListener("click",ev=>{
+let b=ev.target.closest("[data-act]");if(!b||b.disabled)return;let a=b.dataset.act,v=b.dataset.value;let p=plan(state.date);
+if(a==="tab"){setTab(v);return}
+if(a==="season"){state.season=v;state.date=firstDate(holiday());month=state.date.slice(0,7);save();render();return}
+if(a==="date"){state.date=v;month=v.slice(0,7);save();setTab("Session");return}
+if(a==="month"){let d=dateObj(month+"-01");d.setUTCMonth(d.getUTCMonth()+Number(v));month=iso(d).slice(0,7);render();return}
+if(a==="level"){if(locked(p.id))return;state.levels[p.id]=v;save();render();return}
+if(a==="swap"){let to=$("swapDate")?.value;if(!to||!within(holiday(),to)||typeAt(to)!=="rest"||locked(p.id)||locked(idAt(to)))return;let fromId=p.id,toId=idAt(to);state.schedule[state.date]=toId;state.schedule[to]=fromId;notice="Workout moved to "+fmt(to,{weekday:"long",day:"numeric",month:"short"})+".";save();render();return}
+if(a==="complete"){if(percent(p)!==100)return;state.completed[p.id]=true;notice="Session complete — great work!";save();render();return}
+if(a==="preset"){timerPreset=Number(v);timerLeft=timerPreset;timerEnd=0;timerMsg="";document.querySelectorAll(".timer-presets button").forEach(x=>x.classList.toggle("on",Number(x.dataset.value)===timerPreset));tick();return}
+if(a==="timerStart"){if(!timerEnd){if(timerLeft<=0)timerLeft=timerPreset;timerEnd=Date.now()+timerLeft*1000;timerMsg="";tick()}return}
+if(a==="timerPause"){timerLeft=timerRemaining();timerEnd=0;timerMsg="Paused.";tick();return}
+if(a==="timerReset"){timerEnd=0;timerLeft=timerPreset;timerMsg="";tick();return}
+if(a==="event"){editEvent=v;notice="";render();if(innerWidth<750)$("eventSelect")?.scrollIntoView({behavior:"smooth",block:"center"});return}
+let e=EVENTS.find(x=>x.id===editEvent)||EVENTS[0];editEvent=e.id;
+if(a==="log"){let time=parseTime($("resultTime").value),date=$("resultDate").value;if(time===null||!/^\d{4}-\d\d-\d\d$/.test(date)||date>today()){notice="Enter a valid time and a date no later than today.";render();return}let prev=best(e);(state.history[e.id]??=[]).push({time:formatTime(time),date,at:Date.now()});notice=prev===null?"First time saved!":time<prev?"New personal best! "+(prev-time).toFixed(2)+" seconds faster.":"Result saved.";save();render();return}
+if(a==="target"||a==="baseline"){let input=$(a==="target"?"targetTime":"baselineTime").value.trim(),time=parseTime(input);if(input&&time===null){notice="Enter a valid time like 36.33 or 1:37.63.";render();return}if(a==="target")state.targets[e.id]=input?formatTime(time):"";else state.corrections[e.id]=input?formatTime(time):"";notice=a==="target"?"Target saved.":"Starting PB updated.";save();render();return}
+if(a==="deleteResult"){if(!confirm("Remove this recorded time?"))return;state.history[e.id]=(state.history[e.id]||[]).filter(x=>String(x.at)!==v);save();notice="Result removed.";render()}
 });
-
-document.getElementById("timerPause").addEventListener("click",()=>{
-  clearInterval(timerInterval);
-  timerInterval = null;
-  document.getElementById("timerMessage").textContent = "Timer paused.";
-});
-
-document.getElementById("timerReset").addEventListener("click",()=>{
-  clearInterval(timerInterval);
-  timerInterval = null;
-  timerRemaining = timerSelected;
-  document.getElementById("timerMessage").textContent = "";
-  updateTimerDisplay();
-});
-
-function renderPbData(){
-  ["50free","100free","200free","pushups","dips","plank"].forEach(key=>{
-    const cell=document.getElementById("pb-"+key);
-    if(cell) cell.textContent=state.records[key]||"—";
-  });
-  const today=new Date();
-  const tests=[new Date("2026-08-02T12:00:00"),new Date("2026-08-16T12:00:00"),new Date("2026-08-30T12:00:00")];
-  const next=tests.find(d=>d>=today);
-  document.getElementById("nextPbTestBadge").textContent=next
-    ? "Next: "+next.toLocaleDateString("en-GB",{day:"numeric",month:"short"})
-    : "Tests complete";
-}
-
-renderCalendar();
-  renderSession();
-  message.textContent=`Rest day moved here. ${workouts[selectedType].title} has moved to ${restDate.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}.`;
-}
-
-function resetSelectedWeek(){
-  const selected=new Date(state.selectedDate+"T12:00:00");
-  datesInWeek(selected).forEach(d=>delete state.scheduleOverrides[iso(d)]);
-  save();
-  renderCalendar();
-  renderSession();
-  document.getElementById("scheduleMessage").textContent="This week is back to the normal schedule.";
-}
-
-function showPanel(id){
-  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===id));
-  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===id));
-}
-document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>showPanel(btn.dataset.panel)));
-
-function renderCalendar(){
-  const grid = document.getElementById("calendarGrid");
-  grid.innerHTML="";
-  const year=2026;
-  const month=state.month;
-  document.getElementById("monthTitle").textContent=new Date(year,month,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
-  const first = new Date(year,month,1);
-  const mondayIndex=(first.getDay()+6)%7;
-  for(let i=0;i<mondayIndex;i++){
-    const blank=document.createElement("div");
-    grid.appendChild(blank);
-  }
-  const daysInMonth=new Date(year,month+1,0).getDate();
-  for(let day=1;day<=daysInMonth;day++){
-    const date=new Date(year,month,day,12);
-    if(date<startDate || date>endDate){
-      const blank=document.createElement("div");
-      grid.appendChild(blank);
-      continue;
-    }
-    const key=iso(date);
-    const type=workoutTypeFor(date);
-    const btn=document.createElement("button");
-    btn.className="day";
-    if(state.completed[key]) btn.classList.add("complete");
-    if(type==="holiday") btn.classList.add("holiday");
-    if(state.selectedDate===key) btn.classList.add("selected");
-    btn.innerHTML=`<div class="num">${day}</div><div class="workout">${workouts[type].title}</div>${pbTestDates.has(key)?'<div class="badge" style="margin-top:6px">PB Test</div>':""}`;
-    btn.addEventListener("click",()=>{
-      state.selectedDate=key;
-      save();
-      renderSession();
-      renderCalendar();
-      showPanel("sessionPanel");
-    });
-    grid.appendChild(btn);
-  }
-}
-
-document.getElementById("prevMonth").addEventListener("click",()=>{
-  state.month=Math.max(6,state.month-1);save();renderCalendar();
-});
-document.getElementById("nextMonth").addEventListener("click",()=>{
-  state.month=Math.min(7,state.month+1);save();renderCalendar();
-});
-
-
-function getDifficulty(){
-  return state.difficulty[state.selectedDate] || "standard";
-}
-
-function difficultyText(text, level){
-  if(level === "easy"){
-    return text
-      .replace(/6 × 50/g,"4 × 50")
-      .replace(/8 × 25/g,"6 × 25")
-      .replace(/6 × 50/g,"4 × 50")
-      .replace(/4 × 100/g,"3 × 75")
-      .replace(/3 sets/g,"2 sets")
-      .replace(/4 ×/g,"3 ×");
-  }
-  if(level === "hard"){
-    return text
-      .replace(/6 × 50/g,"8 × 50")
-      .replace(/8 × 25/g,"10 × 25")
-      .replace(/4 × 100/g,"5 × 100")
-      .replace(/3 sets/g,"4 sets")
-      .replace(/3 ×/g,"4 ×");
-  }
-  return text;
-}
-
-function renderDifficultyButtons(){
-  const level = getDifficulty();
-  document.querySelectorAll(".difficulty-btn").forEach(btn=>{
-    btn.classList.toggle("active", btn.dataset.difficulty === level);
-  });
-}
-
-function renderSession(){
-  const date=new Date(state.selectedDate+"T12:00:00");
-  const type=workoutTypeFor(date);
-  const workout=workouts[type];
-  document.getElementById("sessionDate").textContent=date.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  document.getElementById("sessionTitle").textContent=workout.title;
-  document.getElementById("sessionPurpose").textContent=workout.purpose;
-  document.getElementById("sessionDuration").textContent=workout.duration;
-  document.getElementById("sessionDifficulty").textContent=workout.difficulty;
-  document.getElementById("sessionTip").textContent=workout.tip;
-  const swapBtn=document.getElementById("swapRestBtn");
-  const resetBtn=document.getElementById("resetWeekBtn");
-  const scheduleMessage=document.getElementById("scheduleMessage");
-  scheduleMessage.textContent="";
-  swapBtn.disabled = type==="holiday" || type==="recovery";
-  swapBtn.textContent = type==="recovery" ? "This is your rest day" : "Make this my rest day";
-  resetBtn.disabled = !datesInWeek(date).some(d=>state.scheduleOverrides[iso(d)]);
-  const list=document.getElementById("exerciseList");
-  list.innerHTML="";
-  const checks=state.checks[state.selectedDate]||{};
-  const level=getDifficulty();
-  renderDifficultyButtons();
-  workout.exercises.forEach((ex,index)=>{
-    const [name,summary,equipment,steps,easier,safety]=ex;
-    const div=document.createElement("div");
-    div.className="exercise";
-    div.innerHTML=`
-      <div class="exercise-row">
-        <input type="checkbox" id="ex-${index}" ${checks[index]?"checked":""}>
-        <label for="ex-${index}" style="margin:0"><strong>${name}</strong><br><span class="muted">${difficultyText(summary, level)}</span></label>
-      </div>
-      <details>
-        <summary>Instructions</summary>
-        <p><strong>Equipment:</strong> ${equipment}</p>
-        <p><strong>How:</strong> ${steps}</p>
-        <p><strong>Easier version:</strong> ${easier}</p>
-        <p><strong>Safety:</strong> ${safety}</p>
-      </details>`;
-    const box=div.querySelector("input");
-    box.addEventListener("change",()=>{
-      state.checks[state.selectedDate]=state.checks[state.selectedDate]||{};
-      state.checks[state.selectedDate][index]=box.checked;
-      save();
-      updateSessionProgress();
-      updateStats();
-    });
-    list.appendChild(div);
-  });
-  updateSessionProgress();
-}
-
-function updateSessionProgress(){
-  const date=new Date(state.selectedDate+"T12:00:00");
-  const workout=workouts[workoutTypeFor(date)];
-  const checks=state.checks[state.selectedDate]||{};
-  const done=Object.values(checks).filter(Boolean).length;
-  const percent=Math.round(done/workout.exercises.length*100);
-  document.getElementById("sessionBar").style.width=percent+"%";
-  document.getElementById("sessionPercent").textContent=percent+"%";
-  document.getElementById("completeSessionBtn").disabled=done!==workout.exercises.length;
-}
-
-
-document.querySelectorAll(".difficulty-btn").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    state.difficulty[state.selectedDate]=btn.dataset.difficulty;
-    save();
-    renderSession();
-  });
-});
-
-
-document.getElementById("completeSessionBtn").addEventListener("click",()=>{
-  state.completed[state.selectedDate]=true;
-  save();
-  renderCalendar();
-  updateStats();
-  document.getElementById("completeSessionBtn").textContent="Session completed";
-});
-
-document.getElementById("swapRestBtn").addEventListener("click",swapSelectedDayWithRest);
-document.getElementById("resetWeekBtn").addEventListener("click",resetSelectedWeek);
-
-function updateStats(){
-  const sessions=Object.values(state.completed).filter(Boolean).length;
-  let exercises=0;
-  Object.values(state.checks).forEach(group=>exercises+=Object.values(group).filter(Boolean).length);
-  document.getElementById("sessionsDone").textContent=sessions;
-  document.getElementById("exercisesDone").textContent=exercises;
-}
-
-function renderGoals(){
-  document.querySelectorAll("[data-goal]").forEach(box=>{
-    box.checked=!!state.goals[box.dataset.goal];
-    box.addEventListener("change",()=>{
-      state.goals[box.dataset.goal]=box.checked;
-      save();
-    });
-  });
-}
-
-function renderRecords(){
-  const tbody=document.getElementById("recordsTable");
-  tbody.innerHTML="";
-  Object.entries(baseline).forEach(([key,[label,start]])=>{
-    const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${label}</td><td>${start}</td><td>${state.records[key]||"—"}</td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-document.getElementById("saveRecordBtn").addEventListener("click",()=>{
-  const type=document.getElementById("recordType").value;
-  const value=document.getElementById("recordValue").value.trim();
-  const msg=document.getElementById("recordMessage");
-  if(!value){
-    msg.textContent="Enter a result first.";
-    return;
-  }
-  state.records[type]=value;
-  save();
-  renderRecords();
-  renderPbData();
-  document.getElementById("recordValue").value="";
-  msg.textContent="Saved on this phone.";
-});
-
-renderCalendar();
-renderSession();
-renderGoals();
-renderRecords();
-renderPbData();
-updateTimerDisplay();
-updateStats();
-</script>
-
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(console.error);
-  });
+render();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})});reg.addEventListener("updatefound",()=>{let w=reg.installing;w?.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("update").hidden=false})});let controlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(controlled)$("update").hidden=false;controlled=true});}).catch(()=>{});
+$("reload").onclick=()=>location.reload();
 }
 </script>
-
-</body>
-</html>
+</body></html>

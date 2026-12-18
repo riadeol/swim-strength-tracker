@@ -1,28 +1,5 @@
-const CACHE_NAME = "swim-power-v4";
-const ASSETS = ["./manifest.webmanifest","./icon-192.png","./icon-512.png"];
-
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
-  self.clients.claim();
-});
-
-self.addEventListener("fetch", event => {
-  if (event.request.mode === "navigate") {
-    event.respondWith(fetch(event.request).then(response => {
-      const copy=response.clone();
-      caches.open(CACHE_NAME).then(cache=>cache.put("./index.html",copy));
-      return response;
-    }).catch(()=>caches.match("./index.html")));
-    return;
-  }
-  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-    const copy=response.clone();
-    caches.open(CACHE_NAME).then(cache=>cache.put(event.request,copy));
-    return response;
-  })));
-});
+const CACHE_NAME="swim-power-v5-20261218";
+const ASSETS=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png"];
+self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()))});
+self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("swim-power-")||k.startsWith("swim-strength-tracker-")).filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener("fetch",event=>{const req=event.request;if(req.method!=="GET"||new URL(req.url).origin!==self.location.origin)return;if(req.mode==="navigate"){event.respondWith(fetch(req,{cache:"no-store"}).then(async response=>{if(response.ok){const c=await caches.open(CACHE_NAME);await c.put("./index.html",response.clone())}return response}).catch(async()=>await caches.match("./index.html")||Response.error()));return}event.respondWith(fetch(req).then(async response=>{if(response.ok){const c=await caches.open(CACHE_NAME);await c.put(req,response.clone())}return response}).catch(async()=>await caches.match(req)||Response.error()))});
